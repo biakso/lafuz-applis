@@ -19,7 +19,7 @@ const coffreActuel = () => json(FICHIER, { cache: "no-store" });
 function demanderCode() {
   document.body.classList.add("ferme");
   document.querySelector("#maj").textContent = "";
-  document.querySelector("#vue").innerHTML = `<form class="carte code"><img src="icone2-192.png" alt="" width="96" height="96"><h1>Ton code secret</h1>
+  document.querySelector("#vue").innerHTML = `<form class="carte code"><img src="icone3-192.png" alt="" width="96" height="96"><h1>Ton code secret</h1>
     <p class="sous">Les 12 chiffres, à taper une seule fois.</p><label class="cache" for="code">Code secret</label>
     <input id="code" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="0000 0000 0000"><p class="faux" role="alert"></p><button>Ouvrir</button></form>`;
   const f = document.querySelector(".code"), champ = f.querySelector("input"), faux = f.querySelector(".faux"), bouton = f.querySelector("button");
