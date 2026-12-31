@@ -8,13 +8,13 @@
 <meta name="robots" content="noindex"><meta name="theme-color" content="#0c2338"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LAFUZ NHL"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-/* Verre façon Apple, couleurs de glace : fond bleuté avec des reflets (#fond), cartes en verre givré. */
+/* Verre façon Apple, glace rayée par les patins (#fond et #givre), cartes en verre fumé sombre. */
 :root {
   color-scheme: dark;
-  --page: #0c2338; --verre: linear-gradient(160deg, #3a7598b3, #174462b8 45%, #1d4d6cb8); --creux: #d4efff12; --survol: #d4efff26; --trait: #d4efff21; --epais: #1b405ccc;
-  --encre: #f2f9ff; --encre-2: #bcd4e6; --accent: #8fdcff; --sur-accent: #06263d; --surface: #1d4560;
-  --bon: #7deab8; --bon-fond: #7deab826; --mauvais: #ffa9ab; --mauvais-fond: #ff5a6333;
-  --bord: inset 0 1px 0 #ffffff66, inset 0 0 0 1px #d4efff2b; --deg: linear-gradient(120deg, #f1fbff, #8fdcff);
+  --page: #0c2338; --verre: linear-gradient(160deg, #233140e8, #111a24ec 45%, #17212cec); --creux: #ffffff0d; --survol: #ffffff1f; --trait: #ffffff1c; --epais: #121c27e0;
+  --encre: #f6fafd; --encre-2: #b6c3ce; --accent: #6fd6ff; --sur-accent: #04263a; --surface: #141e29;
+  --bon: #7df0b4; --bon-fond: #7df0b424; --mauvais: #ffa3a0; --mauvais-fond: #ff5a6330;
+  --bord: inset 0 1px 0 #ffffff57, inset 0 0 0 1px #ffffff21; --deg: linear-gradient(120deg, #f3fcff, #6fd6ff);
 }
 * { box-sizing: border-box; }
 ::-webkit-scrollbar { width: 12px; height: 12px; } ::-webkit-scrollbar-thumb { background: #ffffff30; border-radius: 9px; border: 3px solid transparent; background-clip: padding-box; }
@@ -46,7 +46,8 @@ h1 { font-size: 34px; line-height: 1.1; margin: 0; font-weight: 700; }
 h2 { font-size: 18px; margin: 0; font-weight: 650; }
 .sous { color: var(--encre-2); margin: 6px 0 0; }
 .tete { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
-.tete > div:first-child { text-shadow: 0 0 10px #0c2338, 0 1px 3px #0c2338; }
+.tete > div:first-child { text-shadow: 0 0 14px #04182b, 0 0 5px #04182b, 0 1px 3px #04182b; }
+.tete .sous { color: #e2eef6; }
 .tete .sous::first-letter { text-transform: uppercase; }
 .carte { background: var(--verre); border-radius: 24px; box-shadow: var(--bord), 0 14px 40px #0310203d; backdrop-filter: blur(28px) saturate(1.2); }
 .carte .carte { backdrop-filter: none; }
@@ -82,7 +83,7 @@ h2 { font-size: 18px; margin: 0; font-weight: 650; }
 #courbe svg { display: block; width: 100%; height: 240px; }
 #courbe text { fill: var(--encre-2); font-size: 12px; }
 #courbe .fin { fill: var(--encre); font-weight: 650; font-size: 14px; }
-#bulle { position: absolute; pointer-events: none; background: #2a5674f2; box-shadow: var(--bord), 0 12px 34px #0007; border-radius: 14px; padding: 8px 13px; font-size: 13px; white-space: nowrap; transform: translate(-50%, calc(-100% - 12px)); }
+#bulle { position: absolute; pointer-events: none; background: #263442f5; box-shadow: var(--bord), 0 12px 34px #0007; border-radius: 14px; padding: 8px 13px; font-size: 13px; white-space: nowrap; transform: translate(-50%, calc(-100% - 12px)); }
 .defile { overflow-x: auto; margin-top: 10px; }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th { text-align: right; font-weight: 500; font-size: 13px; color: var(--encre-2); padding: 6px 10px; white-space: nowrap; }
@@ -93,7 +94,7 @@ td:first-child { font-weight: 600; } .gains td:last-child { font-weight: 650; } 
 
 .filtres { display: flex; gap: 10px; flex-wrap: wrap; }
 select { background: #ffffff17; border: 0; border-radius: 99px; min-height: 42px; padding: 0 16px; box-shadow: var(--bord); cursor: pointer; } select:hover { background: var(--survol); }
-option { background: #17384f; color: var(--encre); }
+option { background: #17212c; color: var(--encre); }
 .mois { margin: 26px 4px 12px; display: flex; justify-content: space-between; align-items: baseline; }
 details { margin-bottom: 12px; }
 summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 1fr auto 110px 20px; gap: 16px; align-items: center; min-height: 60px; padding: 12px 20px; border-radius: 24px; }
@@ -103,10 +104,11 @@ summary .jour { font-weight: 600; } summary .jour::first-letter { text-transform
 summary .euros { text-align: right; font-weight: 650; }
 summary .fleche { color: var(--encre-2); text-align: center; line-height: 1; transition: transform .15s; } details[open] .fleche { transform: rotate(90deg); }
 details .grille { padding: 6px 16px 0; } details .prono { border-radius: 18px; box-shadow: var(--bord); }
+main .choix, main select { background: var(--epais); }
 .vide { padding: 56px 24px; text-align: center; color: var(--encre-2); }
 .vide h2 { color: var(--encre); font-size: 21px; margin-bottom: 6px; }
 .alerte { padding: 13px 20px; margin-bottom: 16px; background: var(--mauvais-fond); color: var(--mauvais); border-radius: 18px; }
-#maj { color: var(--encre-2); font-size: 13px; text-align: center; padding-bottom: 24px; }
+#maj { width: fit-content; margin: 0 auto 24px; padding: 7px 18px; border-radius: 99px; background: var(--epais); box-shadow: var(--bord); color: var(--encre-2); font-size: 13px; text-align: center; } #maj:empty { display: none; }
 @media (max-width: 760px) {
   header { padding: 10px 12px 0; } main { padding: 24px 12px 48px; } .marque { flex: 1; } #ligue { order: 1; margin: 0; } nav { order: 2; flex: 1 1 100%; margin-left: -14px; } nav button { flex: 1; padding: 0 8px; }
   .bilan { grid-template-columns: 1fr; padding: 16px 18px; } .bilan dl { grid-area: auto; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--trait); } .bilan dd { font-size: 18px; }
@@ -380,17 +382,44 @@ function courbe(tous) {
 }
 
 // --- Givre : vitre gelée. Une croûte de glace veinée calculée point par point, puis des fougères de cristaux avec leur halo ---
+let tailleGivre = [0, 0];
 function givre() {
-  const c = $("#givre"), L = innerWidth, H = innerHeight, e = devicePixelRatio || 1, x = c.getContext("2d");
-  c.width = L * e; c.height = H * e; x.scale(e, e); x.lineCap = "round";
+  if (innerWidth === tailleGivre[0] && innerHeight <= tailleGivre[1]) return;   // la barre du navigateur du téléphone va et vient : ne pas tout redessiner
+  tailleGivre = [innerWidth, innerHeight];
+  const c = $("#givre"), L = innerWidth, H = innerHeight, e = Math.min(devicePixelRatio || 1, 2), x = c.getContext("2d");
+  c.width = L * e; c.height = H * e; c.style.height = H + "px"; x.scale(e, e); x.lineCap = "round";
   let graine = 11;
   const alea = () => (graine = graine * 16807 % 2147483647) / 2147483647, entre = (a, b) => a + alea() * (b - a);
   const taille = Math.min(Math.max(L, H) / 1200, 1.5), doux = t => t * t * (3 - 2 * t), borne = t => t < 0 ? 0 : t > 1 ? 1 : t;
 
-  // 1. croûte de glace : épaisse dans les coins, elle s'efface vers le centre
   const grille = Float32Array.from({ length: 65536 }, alea), val = (i, j) => grille[(j & 255) << 8 | i & 255];
   const bruit = (a, b) => { const i = Math.floor(a), j = Math.floor(b), u = doux(a - i), v = doux(b - j); return (val(i, j) * (1 - u) + val(i + 1, j) * u) * (1 - v) + (val(i, j + 1) * (1 - u) + val(i + 1, j + 1) * u) * v; };
   const crete = (a, b) => 1 - Math.abs(2 * bruit(a, b) - 1);
+  // 0. la glace : matière trouble et bosselée, fêlures dans l'épaisseur, rayures de patins
+  const lueur = (a, b) => Math.exp(-(((a - L * .2) / (L * .42 + 120)) ** 2 + ((b - H * .02) / (H * .45)) ** 2)) + .7 * Math.exp(-(((a - L * .85) / (L * .34 + 90)) ** 2 + ((b - H * .2) / (H * .42)) ** 2)) + .3 * Math.exp(-(((a - L * .5) / (L * .5)) ** 2 + ((b - H) / (H * .3)) ** 2));
+  { const pas = 2, l = Math.ceil(L / pas), k = Math.ceil(H / pas), t = document.createElement("canvas"), y = t.getContext("2d"), im = y.createImageData(t.width = l, t.height = k), d = im.data;
+    const nuage = (a, b) => { const u = a * .8 + b * .6, w = b * .8 - a * .6; return .5 * bruit(u / 190, w / 120) + .28 * bruit(w / 74 + 20, u / 88) + .15 * bruit(u / 31, w / 27 + 9) + .07 * bruit(w / 12, u / 13); };
+    for (let j = 0, o = 0; j < k; j++) for (let i = 0; i < l; i++, o += 4) {
+      const a = i * pas, b = j * pas, lu = lueur(a, b), n = nuage(a, b), poli = bruit((a + b) / 210, (a - b) / 9) - .5;   // poli : longs reflets, comme après la surfaceuse
+      const v = (n - .47) * (1.15 + 1.5 * lu) + poli * (.05 + .16 * lu) + (val(i * 3 + j, j * 7) - .5) * .035;
+      if (v > 0) { d[o] = 214; d[o + 1] = 240; d[o + 2] = 255; d[o + 3] = 255 * Math.min(.6, v * .62); } else { d[o] = 3; d[o + 1] = 22; d[o + 2] = 44; d[o + 3] = 255 * Math.min(.55, -v * .8); }
+    }
+    y.putImageData(im, 0, 0); x.imageSmoothingQuality = "high"; x.drawImage(t, 0, 0, L, H); }
+  const felure = (a, b, angle, long, large) => {
+    const pts = [[a, b]]; for (let q = 0; q < long; q += 9) { angle += entre(-.32, .32); a += Math.cos(angle) * 9; b += Math.sin(angle) * 9; pts.push([a, b]); if (large > .7 && alea() < .09) felure(a, b, angle + entre(.5, 1.1) * (alea() < .5 ? -1 : 1), long * entre(.2, .45), large * .55); }
+    for (const [ep, al] of [[large * 9, .05], [large * 3.2, .11], [large, .5]]) { x.strokeStyle = `rgba(222,245,255,${al})`; x.lineWidth = ep; x.lineJoin = "round"; x.beginPath(); pts.forEach(([u, w], n) => n ? x.lineTo(u, w) : x.moveTo(u, w)); x.stroke(); }
+  };
+  for (let i = 0; i < 3 + L / 330; i++) felure(entre(0, L), entre(0, H), entre(0, 6.3), entre(160, 420) * taille, entre(.8, 1.5));
+  // chaque rayure : un sillon sombre et son arête claire
+  const passages = Array.from({ length: 7 }, () => entre(0, Math.PI));
+  for (let i = 0; i < L * H / 1500; i++) {
+    const a = entre(-60, L + 60), b = entre(-60, H + 60), long = entre(24, 300) * (alea() < .5 ? .4 : 1), an = passages[Math.floor(alea() * 7)] + entre(-.22, .22), cb = entre(-.16, .16) * long;
+    const u = a + Math.cos(an) * long, w = b + Math.sin(an) * long, mu = (a + u) / 2 - Math.sin(an) * cb, mw = (b + w) / 2 + Math.cos(an) * cb, al = entre(.12, .7) * (.5 + .7 * lueur(a, b)), ep = alea() < .12 ? entre(1.4, 2.6) : entre(.45, 1.1);
+    for (const [dec, teinte, f] of [[1, "2,20,42", .75], [0, "232,248,255", 1]]) { const g = x.createLinearGradient(a, b, u, w); g.addColorStop(0, `rgba(${teinte},0)`); g.addColorStop(.3, `rgba(${teinte},${al * f})`); g.addColorStop(1, `rgba(${teinte},0)`);
+      x.strokeStyle = g; x.lineWidth = ep; x.beginPath(); x.moveTo(a, b + dec); x.quadraticCurveTo(mu, mw + dec, u, w + dec); x.stroke(); }
+  }
+
+  // 1. croûte de glace : épaisse dans les coins, elle s'efface vers le centre
   const pas = 2, l = Math.ceil(L / pas), k = Math.ceil(H / pas), calque = document.createElement("canvas"), y = calque.getContext("2d"), image = y.createImageData(calque.width = l, calque.height = k), px = image.data;
   for (let j = 0, o = 0; j < k; j++) for (let i = 0; i < l; i++, o += 4) {
     const a = i * pas, b = j * pas, dx = Math.min(a, L - a) / (150 * taille), dy = Math.min(b, H - b) / (120 * taille);
@@ -423,6 +452,17 @@ function givre() {
   bord(H, (p, t) => branche(-14, p, penche(), t, 0)); bord(H, (p, t) => branche(L + 14, p, Math.PI + penche(), t, 0));
   x.save(); x.filter = `blur(${5 * e}px)`; x.globalAlpha = .75; x.drawImage(f, 0, 0, L, H); x.restore();
   x.drawImage(f, 0, 0, L, H);
+
+  // 2 bis. neige raclée par les patins, tassée en bas
+  { const zone = Math.ceil(170 * taille + 30), l = L, t = document.createElement("canvas"), y = t.getContext("2d"), im = y.createImageData(t.width = Math.ceil(l), t.height = zone), d = im.data;
+    const crete2 = a => { const bd = Math.abs(a / L - .5) * 2; return (16 + 78 * bd ** 2.4) * Math.max(taille, .8) + 26 * bruit(a / 70, 7) + 10 * bruit(a / 17, 3) + 4 * bruit(a / 5, 1); };
+    const bosse = (a, b) => { const u = a * .8 + b * .6, w = b * .8 - a * .6; return 1.5 * bruit(u / 40, w / 26) + .5 * bruit(w / 13, u / 12) + .16 * bruit(u / 4.1, w / 3.7); };
+    for (let i = 0; i < t.width; i++) { const haut = crete2(i); for (let j = 0; j < zone; j++) { const p = zone - j, o = (j * t.width + i) * 4, dedans = haut - p; if (dedans < -34) continue;
+      const g = val(i * 7 + j * 13, j * 5 + i * 3);
+      if (dedans < 0) { if (g > 1 - .16 * Math.exp(dedans / 9)) { d[o] = 236; d[o + 1] = 247; d[o + 2] = 255; d[o + 3] = 210 * g; } continue; }
+      const om = borne(.72 + (bosse(i + 2, j + 2) - bosse(i, j)) * 1.5 + .16 * Math.exp(-dedans / 7) - dedans / 330 + (g - .5) * .11);
+      d[o] = 92 + 160 * om; d[o + 1] = 134 + 119 * om; d[o + 2] = 178 + 77 * om; d[o + 3] = 255 * borne(dedans / 2.5); } }
+    y.putImageData(im, 0, 0); x.drawImage(t, 0, H - zone, L, zone); }
 
   // 3. éclats qui accrochent la lumière
   for (let i = 0; i < 26 * taille; i++) {

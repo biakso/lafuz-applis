@@ -3,6 +3,7 @@ html { -webkit-text-size-adjust: 100%; overscroll-behavior-y: contain; }
 body { -webkit-tap-highlight-color: transparent; }
 header { padding-top: calc(10px + env(safe-area-inset-top)); }
 #maj { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+[data-appli="nhl"] #maj { padding-bottom: 7px; margin-bottom: calc(24px + env(safe-area-inset-bottom)); }
 .ferme header { display: none; }
 .cache { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 .code { max-width: 380px; margin: 12vh auto 0; padding: 34px 24px 28px; text-align: center; }
