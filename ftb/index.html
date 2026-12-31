@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="fr" data-appli="ftb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LAFUZ FTB</title>
+<link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-180.png"><link rel="manifest" href="manifest.json">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#08251a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LAFUZ FTB"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+/* Verre façon Apple, pelouse de nuit sous les projecteurs (#fond), cartes en verre. */
+:root {
+  color-scheme: dark;
+  --page: #08251a; --verre: linear-gradient(160deg, #35815cb3, #134b34b8 45%, #1a5a40b8); --creux: #d9ffe912; --survol: #d9ffe926; --trait: #d9ffe921; --epais: #174d37cc;
+  --encre: #f3fff8; --encre-2: #b9d9c8; --accent: #8ff0b4; --sur-accent: #05301c; --surface: #1b5239;
+  --bon: #a4f5a0; --bon-fond: #a4f5a02b; --mauvais: #ffa9ab; --mauvais-fond: #ff5a6333;
+  --bord: inset 0 1px 0 #ffffff66, inset 0 0 0 1px #d9ffe92b; --deg: linear-gradient(120deg, #f2fff6, #8ff0b4);
+}
+* { box-sizing: border-box; }
+::-webkit-scrollbar { width: 12px; height: 12px; } ::-webkit-scrollbar-thumb { background: #ffffff30; border-radius: 9px; border: 3px solid transparent; background-clip: padding-box; }
+body { margin: 0; min-height: 100vh; color: var(--encre); font: 15px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  background: var(--page); }
+#fond { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
+button, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--encre); outline-offset: 2px; }
+.chiffre { font-variant-numeric: tabular-nums; }
+
+header { position: sticky; top: 0; z-index: 5; padding: 14px 20px 0; }
+.barre { max-width: 1080px; margin: auto; padding: 8px 8px 8px 22px; display: flex; align-items: center; gap: 10px 26px; flex-wrap: wrap; border-radius: 28px;
+  background: var(--epais); backdrop-filter: blur(26px) saturate(1.6); box-shadow: var(--bord), 0 14px 40px #0000004d; }
+.marque { font: 700 18px/1 "Segoe UI Variable Display", "Segoe UI", sans-serif; letter-spacing: -.01em; white-space: nowrap; }
+.marque b { color: var(--accent); font-weight: 700; }
+nav { display: flex; gap: 4px; }
+nav button { border: 0; background: none; border-radius: 99px; padding: 0 18px; min-height: 42px; color: var(--encre-2); cursor: pointer; }
+nav button:hover { background: var(--survol); color: var(--encre); }
+nav button[aria-current="page"] { background: var(--deg); color: var(--sur-accent); font-weight: 650; box-shadow: inset 0 1px 0 #ffffff8c, inset 0 0 0 1px #ffffff33, 0 6px 18px #0003; }
+.choix { display: inline-flex; background: #ffffff17; border-radius: 99px; padding: 4px; box-shadow: var(--bord); }
+.choix button { border: 0; background: none; border-radius: 99px; padding: 0 16px; min-height: 36px; cursor: pointer; color: var(--encre-2); white-space: nowrap; }
+.choix button:hover { color: var(--encre); }
+.choix button[aria-pressed="true"] { background: #ffffff38; color: #fff; font-weight: 600; box-shadow: inset 0 1px 0 #ffffff66, 0 2px 8px #0003; }
+#ligue { margin-left: auto; }
+
+main { max-width: 1120px; margin: auto; padding: 30px 20px 56px; }
+h1, h2 { font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; letter-spacing: -.015em; }
+h1 { font-size: 34px; line-height: 1.1; margin: 0; font-weight: 700; }
+h2 { font-size: 18px; margin: 0; font-weight: 650; }
+.sous { color: var(--encre-2); margin: 6px 0 0; }
+.tete { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+.tete > div:first-child { text-shadow: 0 0 10px #08251a, 0 1px 3px #08251a; }
+.tete .sous::first-letter { text-transform: uppercase; }
+.carte { background: var(--verre); border-radius: 24px; box-shadow: var(--bord), 0 14px 40px #02120b3d; backdrop-filter: blur(28px) saturate(1.2); }
+.carte .carte { backdrop-filter: none; }
+.bilan { display: grid; grid-template-columns: 1fr 1.5fr; gap: 0 30px; align-items: end; padding: 20px 24px; margin-bottom: 16px; }
+.bilan .entete { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin-bottom: 8px; } .bilan .entete h2 { flex: 1; } .bilan .sous { grid-column: 1 / -1; margin: 0; }
+.bilan .somme { font-size: 48px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; }
+.bilan .nom, .bilan dt { color: var(--encre-2); font-size: 14px; }
+.bilan dl { grid-area: 2 / 2 / span 2; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0; }
+.bilan dd { margin: 0; font-size: 24px; font-weight: 650; }
+.grille { columns: 2 400px; column-gap: 16px; } .grille .prono { break-inside: avoid; margin-bottom: 16px; }
+
+.prono { overflow: hidden; }
+.prono > .haut { display: flex; align-items: center; gap: 10px; padding: 18px 20px 12px; }
+.prono .haut h2 { flex: 1; }
+.pastille { display: inline-flex; align-items: center; gap: 5px; border-radius: 99px; padding: 3px 12px; font-size: 13px; font-weight: 600; white-space: nowrap; background: #ffffff1c; color: var(--encre-2); }
+.gagne { background: var(--bon-fond); color: var(--bon); }
+.perdu { background: var(--mauvais-fond); color: var(--mauvais); }
+.ligne { display: grid; grid-template-columns: 22px 1fr auto; gap: 12px; align-items: center; padding: 9px 20px; }
+.ligne + .ligne { border-top: 1px solid var(--trait); }
+.ligne .qui { font-weight: 600; overflow-wrap: anywhere; }
+.ligne small { color: var(--encre-2); font-size: 13px; display: block; font-weight: 400; }
+.ligne .droite { text-align: right; white-space: nowrap; }
+.signe { font-weight: 700; text-align: center; }
+.signe.ok { color: var(--bon); } .signe.non { color: var(--mauvais); } .signe.att { color: var(--encre-2); }
+.pied { display: flex; justify-content: space-between; gap: 4px 14px; flex-wrap: wrap; margin-top: 6px; padding: 12px 20px 14px; background: var(--creux); color: var(--encre-2); font-size: 14px; }
+.pied b { color: var(--encre); } .pied b.plus { color: var(--bon); } .pied b.moins { color: var(--mauvais); }
+
+.plus { color: var(--bon); } .moins { color: var(--mauvais); }
+
+.bloc { padding: 20px 22px; margin-bottom: 16px; }
+.bloc > .sous { font-size: 14px; }
+#courbe { position: relative; margin-top: 12px; }
+#courbe svg { display: block; width: 100%; height: 240px; }
+#courbe text { fill: var(--encre-2); font-size: 12px; }
+#courbe .fin { fill: var(--encre); font-weight: 650; font-size: 14px; }
+#bulle { position: absolute; pointer-events: none; background: #24664af2; box-shadow: var(--bord), 0 12px 34px #0007; border-radius: 14px; padding: 8px 13px; font-size: 13px; white-space: nowrap; transform: translate(-50%, calc(-100% - 12px)); }
+.defile { overflow-x: auto; margin-top: 10px; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; }
+th { text-align: right; font-weight: 500; font-size: 13px; color: var(--encre-2); padding: 6px 10px; white-space: nowrap; }
+td { text-align: right; padding: 10px; border-top: 1px solid var(--trait); font-variant-numeric: tabular-nums; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; padding-left: 0; } th:last-child, td:last-child { padding-right: 0; }
+td:first-child { font-weight: 600; } .gains td:last-child { font-weight: 650; } .fort td { background: var(--creux); font-weight: 650; }
+.fort td:first-child { padding-left: 12px; border-radius: 12px 0 0 12px; } .fort td:last-child { padding-right: 12px; border-radius: 0 12px 12px 0; } .gains td:first-child, .gains th:first-child { padding-left: 12px; } .gains td:last-child, .gains th:last-child { padding-right: 12px; }
+
+.filtres { display: flex; gap: 10px; flex-wrap: wrap; }
+select { background: #ffffff17; border: 0; border-radius: 99px; min-height: 42px; padding: 0 16px; box-shadow: var(--bord); cursor: pointer; } select:hover { background: var(--survol); }
+option { background: #14402d; color: var(--encre); }
+.mois { margin: 26px 4px 12px; display: flex; justify-content: space-between; align-items: baseline; }
+details { margin-bottom: 12px; }
+summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 1fr auto 110px 20px; gap: 16px; align-items: center; min-height: 60px; padding: 12px 20px; border-radius: 24px; }
+summary::-webkit-details-marker { display: none; }
+summary:hover { background: var(--creux); }
+summary .jour { font-weight: 600; } summary .jour::first-letter { text-transform: uppercase; }
+summary .euros { text-align: right; font-weight: 650; }
+summary .fleche { color: var(--encre-2); text-align: center; line-height: 1; transition: transform .15s; } details[open] .fleche { transform: rotate(90deg); }
+details .grille { padding: 6px 16px 0; } details .prono { border-radius: 18px; box-shadow: var(--bord); }
+.vide { padding: 56px 24px; text-align: center; color: var(--encre-2); }
+.vide h2 { color: var(--encre); font-size: 21px; margin-bottom: 6px; }
+.alerte { padding: 13px 20px; margin-bottom: 16px; background: var(--mauvais-fond); color: var(--mauvais); border-radius: 18px; }
+#maj { color: var(--encre-2); font-size: 13px; text-align: center; padding-bottom: 24px; }
+@media (max-width: 760px) {
+  header { padding: 10px 12px 0; } main { padding: 24px 12px 48px; } .marque { flex: 1; } #ligue { order: 1; margin: 0; } nav { order: 2; flex: 1 1 100%; margin-left: -14px; } nav button { flex: 1; padding: 0 8px; }
+  .bilan { grid-template-columns: 1fr; padding: 16px 18px; } .bilan dl { grid-area: auto; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--trait); } .bilan dd { font-size: 18px; }
+  summary { grid-template-columns: 1fr auto 20px; gap: 10px; } summary .compte { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<link rel="stylesheet" href="../tel.css">
+</head>
+<body>
+<svg id="fond" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="glace" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b7f58"/><stop offset=".5" stop-color="#13482f"/><stop offset="1" stop-color="#0a2c1f"/></linearGradient>
+    <radialGradient id="projo"><stop offset="0" stop-color="#e6fff0" stop-opacity=".42"/><stop offset="1" stop-color="#e6fff0" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#glace)"/>
+  <ellipse cx="330" cy="40" rx="560" ry="330" fill="url(#projo)"/><ellipse cx="1330" cy="180" rx="480" ry="320" fill="url(#projo)" opacity=".6"/><ellipse cx="800" cy="900" rx="620" ry="260" fill="url(#projo)" opacity=".5"/>
+</svg>
+<header><div class="barre">
+  <div class="marque">LAFUZ <b>FTB</b></div>
+  <nav aria-label="Pages">
+    <button data-page="soir">Aujourd'hui</button><button data-page="recap">Récap</button><button data-page="historique">Historique</button>
+  </nav>
+</div></header>
+<main id="vue"></main>
+<div id="maj" role="status"></div>
+
+<script src="../tel.js"></script>
+<script>
+"use strict";
+const DEBUT = "2026-12-31";   // premier jour compté (création de l'appli)
+const TYPES = { foot: { victoire: "Vainqueurs", buts: "Nombre de buts" } };
+const etat = { page: "soir", ligue: "foot", periode: "tout", type: "tous", resultat: "tous", ouverts: new Set() };
+try { Object.assign(etat, JSON.parse(localStorage.getItem("reglages-ftb") || "{}")); } catch {}
+
+// --- Petits outils ---
+const $ = s => document.querySelector(s);
+const h = t => String(t ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const nombre = (v, d = 2) => v.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const euros = v => (v > 0 ? "+" : v < 0 ? "−" : "") + nombre(Math.abs(v)) + " €";
+const couleur = v => v > 0 ? "plus" : v < 0 ? "moins" : "";
+const cote = v => v ? nombre(v, v < 100 ? 2 : 0) : "–";
+const pourcent = v => v > 0 && v < .01 ? "< 1 %" : Math.round(v * 100) + " %";
+const somme = (l, f) => l.reduce((t, x) => t + f(x), 0);
+const jourDe = iso => new Date(iso + "T12:00:00");
+const dateLongue = iso => jourDe(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+const dateCourte = iso => jourDe(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+const heure = iso => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).replace(":", " h ");
+const isoLocal = d => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+// --- Données ---
+let matchs = new Map();
+function pronos() {
+  const D = window.DONNEES || {};
+  matchs = new Map(Object.values(D.scores || {}).flatMap(s => s.matchs || []).map(m => [m.id, m]));
+  return (D.foot?.paris || []).filter(p => p.jour >= DEBUT).map(p => ({ ...p, pari: p.type, type: p.type.includes(".5") ? "buts" : "victoire" }));
+}
+const regle = p => p.statut === "gagne" || p.statut === "perdu";
+const parJour = l => { const m = new Map(); for (const p of l) (m.get(p.jour) || m.set(p.jour, []).get(p.jour)).push(p); return [...m].sort((a, b) => a[0] < b[0] ? 1 : -1); };
+const combine = p => p.selections.length > 1;
+
+// État d'un prono : ok, non, direct ou att. Une fois le match fini, le bot est seul juge.
+function suivre(p) {
+  if (regle(p)) return p.statut === "gagne" ? "ok" : "non";
+  if (p.statut === "annule") return "absent";
+  const m = matchs.get(p.match);
+  if (!m || m.etat === "pre") return "att";
+  if (p.pari === "+2.5" && m.sd + m.se > 2) return "ok";      // déjà acquis
+  if (p.pari === "-2.5" && m.sd + m.se > 2) return "non";
+  return "direct";
+}
+const SIGNES = { ok: ["✓", "ok", "Réussi"], non: ["✕", "non", "Raté"], direct: ["●", "att", "En cours"], att: ["○", "att", "À venir"], absent: ["–", "att", "Annulé"] };
+function infoMatch(p) {
+  const m = matchs.get(p.match), s = p.score || (m && m.etat !== "pre" ? [m.sd, m.se] : null);
+  if (!s) return `${h(p.dom)} – ${h(p.ext)}, ${heure(p.debut)}`;
+  const minute = p.statut !== "en_attente" ? "" : m.etat === "post" ? ", terminé" : m.statut === "STATUS_HALFTIME" ? ", mi-temps" : `, ${h(m.minute)}`;
+  return `${h(p.dom)} ${s[0]} – ${s[1]} ${h(p.ext)}${minute}`;
+}
+const pastille = p => p.statut === "gagne" ? '<span class="pastille gagne">✓ Gagné</span>' : p.statut === "perdu" ? '<span class="pastille perdu">✕ Perdu</span>'
+  : p.statut === "annule" ? '<span class="pastille">Annulé</span>' : '<span class="pastille">En attente</span>';
+
+// --- Cartes de pronos ---
+function carte(p) {
+  const e = SIGNES[suivre(p)], fini = regle(p);
+  return `<section class="carte prono"><div class="haut"><h2>${h(p.nom)}</h2>${pastille(p)}</div>
+    <div class="ligne"><span class="signe ${e[1]}" title="${e[2]}" aria-label="${e[2]}">${e[0]}</span><div class="qui">${infoMatch(p)}<small>${h(p.championnat)}</small></div>
+      <div class="droite chiffre">${pourcent(p.proba)}<small>de chances</small></div></div>
+    <div class="pied chiffre"><span>Cote <b>${cote(p.cote)}</b></span>${fini ? `<span>Résultat <b class="${couleur(p.gain)}">${euros(p.gain)}</b></span>` : `<span>Mise ${nombre(p.mise, 0)} €, je touche <b>${touche([p])}</b></span>`}<span>${h(p.source_cote)}</span></div></section>`;
+}
+const ordre = liste => Object.keys(TYPES[etat.ligue]).map(t => [t, liste.filter(p => p.type === t)]).filter(x => x[1].length);
+const cartes = liste => `<div class="grille">${[...liste].sort((a, b) => a.debut < b.debut ? -1 : 1).map(carte).join("")}</div>`;
+
+// --- Pages ---
+// Bilan court d'un championnat. Sans cote, un prono ne compte pas dans les euros.
+const misesDe = l => somme(l.filter(p => p.cote && p.statut !== "annule"), p => p.mise);
+const fait = (nom, valeur, classe = "") => `<div><dt>${nom}</dt><dd class="${classe}">${valeur}</dd></div>`;
+const touche = l => nombre(somme(l, p => p.mise * p.cote)) + " €";   // ce que le bookmaker rend, mise comprise
+const gagnes = l => `${l.filter(p => p.statut === "gagne").length} sur ${l.filter(regle).length}`;
+function bilanJour(ligue, jour) {
+  const liste = pronos().filter(p => p.jour === jour), entete = `<div class="entete"><h2>${ligue}</h2>`;
+  if (!liste.length) return `<section class="carte bilan">${entete}</div><p class="sous">Pas de prono ce jour-là.</p></section>`;
+  const avec = liste.filter(p => p.cote && p.statut !== "annule"), finis = avec.filter(regle), gain = somme(finis, p => p.gain), sans = liste.filter(p => !p.cote).length;
+  return `<section class="carte bilan">${entete}<span class="pastille">${liste.length} prono${liste.length > 1 ? "s" : ""}</span></div>
+    <div class="nom">Mise du jour</div><div class="somme">${nombre(misesDe(liste), 0)} €</div>${sans ? `<div class="nom">${sans} sans cote, non compté${sans > 1 ? "s" : ""}</div>` : ""}
+    <dl>${fait("Gagnés", liste.some(regle) ? gagnes(liste) : "–")}${fait("Résultat", finis.length ? euros(gain) : "–", couleur(gain))}${fait("Si tout passe, je touche", avec.length ? nombre(somme(avec, p => p.mise * p.cote), 0) + " €" : "–")}</dl></section>`;
+}
+function bilanPeriode(ligue) {
+  const liste = filtrePeriode(pronos()).filter(regle), avec = liste.filter(p => p.cote), gain = somme(avec, p => p.gain), mise = misesDe(avec), jours = new Set(avec.map(p => p.jour)).size;
+  const entete = `<div class="entete"><h2>${ligue}</h2>`;
+  if (!liste.length) return `<section class="carte bilan">${entete}</div><p class="sous">Aucun prono terminé pour l'instant.</p></section>`;
+  return `<section class="carte bilan">${entete}<span class="pastille">${gagnes(liste)} gagné${liste.filter(p => p.statut === "gagne").length > 1 ? "s" : ""}</span></div>
+    <div class="nom">${gain < 0 ? "Pertes" : "Gains"}</div><div class="somme ${couleur(gain)}">${avec.length ? euros(gain) : "–"}</div>
+    <dl>${fait("Total misé", nombre(mise, 0) + " €")}${fait("Mise par jour", jours ? nombre(mise / jours, 0) + " €" : "–")}${fait("Rendement", mise ? (gain > 0 ? "+" : gain < 0 ? "−" : "") + nombre(Math.abs(gain / mise * 100), 0) + " %" : "–", couleur(gain))}</dl></section>`;
+}
+
+// Bilan du jour selon le nombre de pronos en attente qui passent (du moins bon cas au meilleur).
+function gainsPossibles(liste) {
+  const attente = liste.filter(p => p.cote && p.statut === "en_attente").sort((a, b) => a.cote - b.cote), n = attente.length;
+  if (!n) return "";
+  const deja = somme(liste.filter(regle), p => p.gain), mises = misesDe(attente), recu = l => somme(l, p => p.mise * p.cote);
+  const ecart = (a, b, f) => Math.abs(a - b) < .005 ? f(a) : `${f(a)} à ${f(b)}`, argent = v => nombre(v) + " €";
+  const rangs = Array.from({ length: n + 1 }, (_, i) => n - i).map(k => {
+    const bas = recu(attente.slice(0, k)), haut = recu(attente.slice(n - k)), net = [deja + bas - mises, deja + haut - mises];
+    const nom = k === 0 ? "Aucun ne passe" : k === n ? (n === 1 ? "Il passe" : `Les ${n} passent`) : k === 1 ? "1 seul passe" : `${k} passent`;
+    return `<tr><td>${nom}</td><td>${k ? ecart(bas, haut, argent) : "–"}</td><td class="${couleur(net[0])}">${ecart(...net, euros)}</td></tr>`;
+  }).join("");
+  return `<section class="carte bloc gains"><h2>Combien je gagne ?</h2><p class="sous">« Je touche » : ta mise est comprise. « Bilan du jour » : ce qu'il te reste une fois toutes les mises enlevées${deja ? ", pronos terminés compris" : ""}.</p>
+    <div class="defile"><table><thead><tr><th>S'il y en a…</th><th>Je touche</th><th>Bilan du jour</th></tr></thead><tbody>${rangs}</tbody></table></div></section>`;
+}
+
+function pageSoir(tous) {
+  const jours = parJour(tous), auj = isoLocal(new Date());
+  if (!jours.length) return '<div class="carte vide"><h2>Pas encore de prono</h2>Ils s\'afficheront ici dès que le bot les aura préparés.</div>';
+  // le jour même s'il a des pronos, sinon le prochain, sinon le dernier
+  const [jour, liste] = jours.find(x => x[0] === auj) || jours.filter(x => x[0] > auj).pop() || jours[0];
+  const suivant = jours.filter(x => x[0] > jour).pop(), n = liste.filter(regle).length;
+  const titre = jour === auj ? "Les pronos du jour" : jour > auj ? "Les prochains pronos" : "Derniers pronos";
+  const suite = jour < auj ? " Pas de grand match à jouer aujourd'hui, ou pronos pas encore prêts." : "";
+  return `<div class="tete"><div><h1>${titre}</h1><p class="sous">${dateLongue(jour)}${n ? `, ${gagnes(liste)} gagné${liste.filter(p => p.statut === "gagne").length > 1 ? "s" : ""}` : ""}.${suite}</p></div></div>
+    ${bilanJour("Paris simples", jour)}${gainsPossibles(liste)}${cartes(liste)}${suivant ? `<h2 class="detail">Ensuite, ${dateLongue(suivant[0])}</h2>${cartes(suivant[1])}` : ""}`;
+}
+
+function filtrePeriode(tous) {
+  if (etat.periode === "tout") return tous;
+  const d = new Date();
+  if (etat.periode === "mois") return tous.filter(p => p.jour.slice(0, 7) === isoLocal(d).slice(0, 7));
+  d.setDate(d.getDate() - Number(etat.periode) + 1);
+  return tous.filter(p => p.jour >= isoLocal(d));
+}
+function pageRecap(tous) {
+  const liste = filtrePeriode(tous).filter(regle), avec = liste.filter(p => p.cote);
+  const choix = [["tout", "Tout"], ["7", "7 jours"], ["30", "30 jours"], ["mois", "Ce mois"]].map(([v, n]) => `<button data-periode="${v}" aria-pressed="${etat.periode === v}">${n}</button>`).join("");
+  const tete = `<div class="tete"><div><h1>Récap</h1><p class="sous">Depuis le ${jourDe(DEBUT).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}. 10 € par prono, 3 pronos par jour au maximum.</p></div><div class="choix" role="group" aria-label="Période">${choix}</div></div>`;
+  const haut = tete + (liste.length ? bilanPeriode("Tous les championnats") : "");
+  if (!liste.length) return haut + '<div class="carte vide"><h2>On repart de zéro</h2>Les gains et la réussite s\'afficheront ici dès les premiers résultats.</div>';
+  const soirees = parJour(avec).map(([j, l]) => [j, somme(l, p => p.gain)]).reverse();
+  const lignes = ordre(liste).map(([t, l]) => {
+    const c = l.filter(p => p.cote), k = l.filter(p => p.statut === "gagne").length, e = somme(c, p => p.gain);
+    return `<tr><td>${TYPES[etat.ligue][t]}</td><td>${k}/${l.length}</td><td>${pourcent(k / l.length)}</td><td>${pourcent(somme(l, p => p.proba) / l.length)}</td><td>${c.length ? cote(somme(c, p => p.cote) / c.length) : "–"}</td><td class="${couleur(e)}">${c.length ? euros(e) : "–"}</td></tr>`;
+  }).join("");
+  return `${haut}
+  ${soirees.length ? `<section class="carte bloc"><h2>Gains cumulés, jour après jour</h2><div id="courbe"></div></section>` : ""}
+  <section class="carte bloc"><h2>Par type de prono</h2><p class="sous">Compare la réussite réelle à la chance annoncée. Avec peu de pronos, l'écart ne veut pas encore dire grand-chose.</p>
+    <div class="defile"><table><thead><tr><th>Type</th><th>Gagnés</th><th>Réussite</th><th>Chance annoncée</th><th>Cote moyenne</th><th>Gains</th></tr></thead><tbody>${lignes}</tbody></table></div></section>
+  ${championnats(liste)}`;
+}
+function championnats(liste) {
+  const noms = [...new Set(liste.map(p => p.championnat))].map(n => [n, liste.filter(p => p.championnat === n)]).sort((a, b) => b[1].length - a[1].length);
+  return `<section class="carte bloc"><h2>Par championnat</h2><div class="defile"><table><thead><tr><th>Championnat</th><th>Gagnés</th><th>Réussite</th><th>Gains</th></tr></thead><tbody>
+    ${noms.map(([n, l]) => { const k = l.filter(p => p.statut === "gagne").length, e = somme(l, p => p.gain); return `<tr><td>${h(n)}</td><td>${k}/${l.length}</td><td>${pourcent(k / l.length)}</td><td class="${couleur(e)}">${euros(e)}</td></tr>`; }).join("")}</tbody></table></div></section>`;
+}
+
+function pageHistorique(tous) {
+  const types = TYPES[etat.ligue];
+  if (etat.type !== "tous" && !types[etat.type]) etat.type = "tous";
+  const option = (v, n, c) => `<option value="${v}"${v === c ? " selected" : ""}>${n}</option>`;
+  const liste = tous.filter(p => (etat.type === "tous" || p.type === etat.type) && (etat.resultat === "tous" || p.statut === etat.resultat));
+  let sortie = `<div class="tete"><div><h1>Historique</h1><p class="sous">Tous les jours, du plus récent au plus ancien.</p></div><div class="filtres">
+    <select id="f-type" aria-label="Type de prono">${option("tous", "Tous les types", etat.type)}${Object.entries(types).map(([v, n]) => option(v, n, etat.type)).join("")}</select>
+    <select id="f-resultat" aria-label="Résultat">${[["tous", "Tous les résultats"], ["gagne", "Gagnés"], ["perdu", "Perdus"], ["en_attente", "En attente"]].map(([v, n]) => option(v, n, etat.resultat)).join("")}</select></div></div>`;
+  if (!liste.length) return sortie + '<div class="carte vide">Aucun prono ne correspond à ces filtres.</div>';
+  let mois = "";
+  for (const [jour, l] of parJour(liste)) {
+    if (jour.slice(0, 7) !== mois) {
+      mois = jour.slice(0, 7);
+      const m = liste.filter(p => p.jour.startsWith(mois) && p.cote && regle(p)), t = somme(m, p => p.gain), nom = jourDe(jour).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+      sortie += `<div class="mois"><h2>${nom[0].toUpperCase() + nom.slice(1)}</h2><b class="chiffre ${couleur(t)}">${m.length ? euros(t) : ""}</b></div>`;
+    }
+    const n = l.filter(regle), avec = n.filter(p => p.cote), t = somme(avec, p => p.gain), cle = etat.ligue + jour;
+    sortie += `<details class="carte" data-cle="${cle}"${etat.ouverts.has(cle) ? " open" : ""}><summary><span class="jour">${dateLongue(jour)}</span>
+      <span class="sous compte" style="margin:0">${n.length ? `${n.filter(p => p.statut === "gagne").length} sur ${n.length}` : "en attente"}${misesDe(l) ? `, ${nombre(misesDe(l), 0)} € misés` : ""}</span>
+      <span class="euros chiffre ${couleur(t)}">${avec.length ? euros(t) : "–"}</span><span class="fleche" aria-hidden="true">›</span></summary>${cartes(l)}</details>`;
+  }
+  return sortie;
+}
+
+// --- Courbe des gains ---
+function courbe(tous) {
+  const zone = $("#courbe");
+  if (!zone) return;
+  let cumul = 0;
+  const pts = parJour(filtrePeriode(tous).filter(p => regle(p) && p.cote)).reverse().map(([jour, l]) => { const g = somme(l, p => p.gain); return { jour, g, c: cumul += g }; });
+  const L = zone.clientWidth, H = 240, g = 58, d = 74, haut = 16, bas = 28;
+  let min = Math.min(0, ...pts.map(p => p.c)), max = Math.max(0, ...pts.map(p => p.c));
+  const brut = (max - min || 10) / 4, puiss = 10 ** Math.floor(Math.log10(brut)), pas = [1, 2, 5, 10].map(k => k * puiss).find(k => k >= brut);
+  min = Math.floor(min / pas) * pas; max = Math.ceil(max / pas) * pas;
+  const x = i => pts.length > 1 ? g + i * (L - g - d) / (pts.length - 1) : (g + L - d) / 2, y = v => haut + (max - v) * (H - haut - bas) / (max - min);
+  let svg = "";
+  for (let v = min; v <= max + pas / 2; v += pas) svg += `<line x1="${g}" x2="${L - d}" y1="${y(v)}" y2="${y(v)}" stroke="var(--trait)" stroke-width="${Math.abs(v) < pas / 9 ? 2 : 1}"/><text x="${g - 8}" y="${y(v) + 4}" text-anchor="end">${nombre(v, pas < 1 ? 1 : 0)} €</text>`;
+  const saut = Math.ceil(pts.length / Math.max(2, Math.floor((L - g - d) / 70)));
+  pts.forEach((p, i) => { if ((pts.length - 1 - i) % saut === 0) svg += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${dateCourte(p.jour)}</text>`; });
+  const fin = pts.length - 1;
+  svg += `<path d="${pts.map((p, i) => (i ? "L" : "M") + x(i) + " " + y(p.c)).join("")}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${x(fin)}" cy="${y(pts[fin].c)}" r="4.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/><text class="fin" x="${x(fin) + 9}" y="${y(pts[fin].c) + 5}">${euros(Math.round(pts[fin].c)).replace(/,\d\d/, "")}</text>
+    <g id="repere" visibility="hidden"><line y1="${haut}" y2="${H - bas}" stroke="var(--encre-2)"/><circle r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/></g>`;
+  zone.innerHTML = `<svg viewBox="0 0 ${L} ${H}" role="img" aria-label="Gains cumulés : ${euros(pts[fin].c)} après ${pts.length} jours">${svg}</svg><div id="bulle" hidden></div>`;
+  zone.onpointermove = e => {
+    const px = e.clientX - zone.getBoundingClientRect().left;
+    let i = 0;
+    pts.forEach((_, k) => { if (Math.abs(x(k) - px) < Math.abs(x(i) - px)) i = k; });
+    const p = pts[i], r = $("#repere"), b = $("#bulle");
+    r.setAttribute("visibility", "visible"); r.firstElementChild.setAttribute("x1", x(i)); r.firstElementChild.setAttribute("x2", x(i));
+    r.lastElementChild.setAttribute("cx", x(i)); r.lastElementChild.setAttribute("cy", y(p.c));
+    b.hidden = false; b.innerHTML = `<b>${dateCourte(p.jour)}</b> : ${euros(p.g)}<br>Total ${euros(p.c)}`;
+    b.style.left = Math.min(Math.max(x(i), 80), L - 80) + "px"; b.style.top = Math.max(y(p.c), 62) + "px";
+  };
+  zone.onpointerleave = () => { $("#repere").setAttribute("visibility", "hidden"); $("#bulle").hidden = true; };
+}
+
+// --- Affichage ---
+function afficher() {
+  const tous = pronos(), D = window.DONNEES;
+  document.querySelectorAll("[data-page]").forEach(b => b.dataset.page === etat.page ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  const alerte = D?.erreur ? `<div class="alerte">Pas de connexion. Tu vois les dernières données reçues.</div>` : "";
+  $("#vue").innerHTML = !D ? '<div class="carte vide">Chargement de tes pronos…</div>' : alerte + { soir: pageSoir, recap: pageRecap, historique: pageHistorique }[etat.page](tous);
+  if (etat.page === "recap") courbe(tous);
+  $("#maj").textContent = D?.releve ? "Mis à jour à " + heure(D.releve) + ". Actualisation automatique." : "";
+  const { page, periode } = etat;
+  localStorage.setItem("reglages-ftb", JSON.stringify({ page, periode }));
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-page],[data-periode]");
+  if (!b) return;
+  Object.assign(etat, b.dataset);
+  afficher();
+  if (b.dataset.periode) $(`[data-periode="${etat.periode}"]`).focus(); else scrollTo(0, 0);
+});
+document.addEventListener("change", e => {
+  if (e.target.id === "f-type") etat.type = e.target.value; else if (e.target.id === "f-resultat") etat.resultat = e.target.value; else return;
+  const id = e.target.id; afficher(); document.getElementById(id).focus();
+});
+document.addEventListener("toggle", e => { const c = e.target.dataset?.cle; if (c) etat.ouverts[e.target.open ? "add" : "delete"](c); }, true);
+addEventListener("resize", () => { if (etat.page === "recap") courbe(pronos()); });
+
+let vues = JSON.stringify(window.DONNEES);
+window.recevoir = () => { const n = JSON.stringify(window.DONNEES); if (n !== vues) { vues = n; const y = scrollY; afficher(); scrollTo(0, y); } };
+afficher();
+
+</script>
+</body>
+</html>
