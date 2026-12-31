@@ -211,9 +211,9 @@ const pastille = p => p.statut === "gagne" ? '<span class="pastille gagne">✓ G
 
 // --- Cartes de pronos ---
 function ligne(s, p) {
-  const e = SIGNES[suivre(s, p)], autre = s.alternative, f = faits(s);
+  const e = SIGNES[suivre(s, p)], autre = s.alternative, f = faits(s), r = autre ? suivre(autre, p) : "";
   return `<div class="ligne"><span class="signe ${e[1]}" title="${e[2]}" aria-label="${e[2]}">${e[0]}</span>
-    <div class="qui">${h(s.nom)}${autre ? " (incertain)" : ""}<small>${[infoMatch(s), f].filter(Boolean).join(" · ")}</small>${autre ? `<small>Sinon ${h(autre.nom)}${faits(autre) ? " · " + faits(autre) : ""}</small>` : ""}</div>
+    <div class="qui">${h(s.nom)}${autre ? " (incertain)" : ""}<small>${[infoMatch(s), f].filter(Boolean).join(" · ")}</small>${autre ? `<small>Sinon ${h(autre.nom)}${faits(autre) ? " · " + faits(autre) : ""}${r === "ok" || r === "non" && e[1] !== "ok" ? ` <span class="signe ${r}" title="${SIGNES[r][2]}" aria-label="${SIGNES[r][2]}">${SIGNES[r][0]}</span>` : ""}</small>` : ""}</div>
     <div class="droite chiffre">${pourcent(s.proba)}<small>${combine(p) ? (s.cote ? "cote " + cote(s.cote) + (autre ? " (remplaçant)" : "") : "") : p.cote ? "cote " + cote(p.cote) : "sans cote"}</small></div></div>`;
 }
 function carte(type, liste) {
