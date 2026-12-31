@@ -8,19 +8,19 @@
 <meta name="robots" content="noindex"><meta name="theme-color" content="#08251a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LAFUZ FTB"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-/* Verre façon Apple, pelouse de nuit sous les projecteurs (#fond), cartes en verre. */
+/* Verre façon Apple, pelouse de nuit sous les projecteurs (#fond, brins d'herbe dessinés dans #herbe), cartes en verre fumé neutre. */
 :root {
   color-scheme: dark;
-  --page: #08251a; --verre: linear-gradient(160deg, #35815cb3, #134b34b8 45%, #1a5a40b8); --creux: #d9ffe912; --survol: #d9ffe926; --trait: #d9ffe921; --epais: #174d37cc;
-  --encre: #f3fff8; --encre-2: #b9d9c8; --accent: #8ff0b4; --sur-accent: #05301c; --surface: #1b5239;
-  --bon: #a4f5a0; --bon-fond: #a4f5a02b; --mauvais: #ffa9ab; --mauvais-fond: #ff5a6333;
-  --bord: inset 0 1px 0 #ffffff66, inset 0 0 0 1px #d9ffe92b; --deg: linear-gradient(120deg, #f2fff6, #8ff0b4);
+  --page: #0b2417; --verre: linear-gradient(160deg, #26302ce8, #131a18ec 45%, #181f1dec); --creux: #ffffff0d; --survol: #ffffff1f; --trait: #ffffff1c; --epais: #141b19e0;
+  --encre: #f7faf8; --encre-2: #b9c4bf; --accent: #a6f04f; --sur-accent: #12260a; --surface: #161d1b;
+  --bon: #a6f04f; --bon-fond: #a6f04f26; --mauvais: #ffa3a0; --mauvais-fond: #ff5a6330;
+  --bord: inset 0 1px 0 #ffffff52, inset 0 0 0 1px #ffffff1f; --deg: linear-gradient(120deg, #f4ffe2, #a6f04f);
 }
 * { box-sizing: border-box; }
 ::-webkit-scrollbar { width: 12px; height: 12px; } ::-webkit-scrollbar-thumb { background: #ffffff30; border-radius: 9px; border: 3px solid transparent; background-clip: padding-box; }
 body { margin: 0; min-height: 100vh; color: var(--encre); font: 15px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   background: var(--page); }
-#fond { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
+#fond, #herbe { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
 button, select { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--encre); outline-offset: 2px; }
 .chiffre { font-variant-numeric: tabular-nums; }
@@ -46,7 +46,8 @@ h1 { font-size: 34px; line-height: 1.1; margin: 0; font-weight: 700; }
 h2 { font-size: 18px; margin: 0; font-weight: 650; }
 .sous { color: var(--encre-2); margin: 6px 0 0; }
 .tete { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
-.tete > div:first-child { text-shadow: 0 0 10px #08251a, 0 1px 3px #08251a; }
+.tete > div:first-child { text-shadow: 0 0 14px #041a0d, 0 0 5px #041a0d, 0 1px 3px #041a0d; }
+.tete .sous { color: #e3efe6; }
 .tete .sous::first-letter { text-transform: uppercase; }
 .carte { background: var(--verre); border-radius: 24px; box-shadow: var(--bord), 0 14px 40px #02120b3d; backdrop-filter: blur(28px) saturate(1.2); }
 .carte .carte { backdrop-filter: none; }
@@ -82,7 +83,7 @@ h2 { font-size: 18px; margin: 0; font-weight: 650; }
 #courbe svg { display: block; width: 100%; height: 240px; }
 #courbe text { fill: var(--encre-2); font-size: 12px; }
 #courbe .fin { fill: var(--encre); font-weight: 650; font-size: 14px; }
-#bulle { position: absolute; pointer-events: none; background: #24664af2; box-shadow: var(--bord), 0 12px 34px #0007; border-radius: 14px; padding: 8px 13px; font-size: 13px; white-space: nowrap; transform: translate(-50%, calc(-100% - 12px)); }
+#bulle { position: absolute; pointer-events: none; background: #2a3431f5; box-shadow: var(--bord), 0 12px 34px #0007; border-radius: 14px; padding: 8px 13px; font-size: 13px; white-space: nowrap; transform: translate(-50%, calc(-100% - 12px)); }
 .defile { overflow-x: auto; margin-top: 10px; }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th { text-align: right; font-weight: 500; font-size: 13px; color: var(--encre-2); padding: 6px 10px; white-space: nowrap; }
@@ -93,7 +94,7 @@ td:first-child { font-weight: 600; } .gains td:last-child { font-weight: 650; } 
 
 .filtres { display: flex; gap: 10px; flex-wrap: wrap; }
 select { background: #ffffff17; border: 0; border-radius: 99px; min-height: 42px; padding: 0 16px; box-shadow: var(--bord); cursor: pointer; } select:hover { background: var(--survol); }
-option { background: #14402d; color: var(--encre); }
+option { background: #1b2321; color: var(--encre); }
 .mois { margin: 26px 4px 12px; display: flex; justify-content: space-between; align-items: baseline; }
 details { margin-bottom: 12px; }
 summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 1fr auto 110px 20px; gap: 16px; align-items: center; min-height: 60px; padding: 12px 20px; border-radius: 24px; }
@@ -103,10 +104,11 @@ summary .jour { font-weight: 600; } summary .jour::first-letter { text-transform
 summary .euros { text-align: right; font-weight: 650; }
 summary .fleche { color: var(--encre-2); text-align: center; line-height: 1; transition: transform .15s; } details[open] .fleche { transform: rotate(90deg); }
 details .grille { padding: 6px 16px 0; } details .prono { border-radius: 18px; box-shadow: var(--bord); }
+main .choix, main select { background: var(--epais); }
 .vide { padding: 56px 24px; text-align: center; color: var(--encre-2); }
 .vide h2 { color: var(--encre); font-size: 21px; margin-bottom: 6px; }
 .alerte { padding: 13px 20px; margin-bottom: 16px; background: var(--mauvais-fond); color: var(--mauvais); border-radius: 18px; }
-#maj { color: var(--encre-2); font-size: 13px; text-align: center; padding-bottom: 24px; }
+#maj { color: #e3efe6; text-shadow: 0 0 6px #041a0d, 0 1px 3px #041a0d; font-size: 13px; text-align: center; padding-bottom: 24px; }
 @media (max-width: 760px) {
   header { padding: 10px 12px 0; } main { padding: 24px 12px 48px; } .marque { flex: 1; } #ligue { order: 1; margin: 0; } nav { order: 2; flex: 1 1 100%; margin-left: -14px; } nav button { flex: 1; padding: 0 8px; }
   .bilan { grid-template-columns: 1fr; padding: 16px 18px; } .bilan dl { grid-area: auto; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--trait); } .bilan dd { font-size: 18px; }
@@ -125,6 +127,7 @@ details .grille { padding: 6px 16px 0; } details .prono { border-radius: 18px; b
   <rect width="1600" height="900" fill="url(#glace)"/>
   <ellipse cx="330" cy="40" rx="560" ry="330" fill="url(#projo)"/><ellipse cx="1330" cy="180" rx="480" ry="320" fill="url(#projo)" opacity=".6"/><ellipse cx="800" cy="900" rx="620" ry="260" fill="url(#projo)" opacity=".5"/>
 </svg>
+<canvas id="herbe" aria-hidden="true"></canvas>
 <header><div class="barre">
   <div class="marque">LAFUZ <b>FTB</b></div>
   <nav aria-label="Pages">
@@ -335,6 +338,47 @@ function courbe(tous) {
   };
   zone.onpointerleave = () => { $("#repere").setAttribute("visibility", "hidden"); $("#bulle").hidden = true; };
 }
+
+// --- Herbe : un tapis de brins courts, puis de grands brins au premier plan, en bas ---
+let tailleHerbe = [0, 0];
+function herbe() {
+  const L = innerWidth, H = innerHeight;
+  if (L === tailleHerbe[0] && H <= tailleHerbe[1]) return;   // la barre du navigateur du téléphone va et vient : ne pas tout redessiner
+  tailleHerbe = [L, H];
+  const c = $("#herbe"), k = Math.min(devicePixelRatio || 1, 2), x = c.getContext("2d");
+  c.width = L * k; c.height = H * k; c.style.height = H + "px"; x.scale(k, k);
+  let g = 20261231; const alea = () => (g = (g * 16807) % 2147483647) / 2147483647, entre = (a, b) => a + alea() * (b - a);
+  // lumière des projecteurs, comme dans #fond
+  const lueur = (px, py) => Math.min(1, Math.exp(-(((px - L * .2) / (L * .42 + 120)) ** 2 + ((py - H * .02) / (H * .42)) ** 2)) + .7 * Math.exp(-(((px - L * .85) / (L * .34 + 90)) ** 2 + ((py - H * .2) / (H * .4)) ** 2)) + .35 * Math.exp(-(((px - L * .5) / (L * .5)) ** 2 + ((py - H) / (H * .3)) ** 2)));
+  function brin(px, py, long, large, penche, teinte, clair, alpha) {
+    const tx = px + penche * long, ty = py - long, mx = px + penche * long * .25, my = py - long * .6;
+    const d = x.createLinearGradient(px, py, tx, ty);
+    d.addColorStop(0, `hsla(${teinte + 14},60%,${clair * .3}%,${alpha})`); d.addColorStop(.55, `hsla(${teinte},58%,${clair * .8}%,${alpha})`); d.addColorStop(1, `hsla(${teinte - 16},66%,${clair * 1.25}%,${alpha})`);
+    x.fillStyle = d; x.beginPath(); x.moveTo(px - large, py); x.quadraticCurveTo(mx - large * .8, my, tx, ty); x.quadraticCurveTo(mx + large * .8, my, px + large, py); x.fill();
+  }
+  // tapis, du fond vers l'avant ; de larges ondulations évitent l'effet moquette
+  const pas = L < 700 ? 5 : 6.5;
+  for (let y = 4; y < H + 26; y += pas) for (let px = -8; px < L + 8; px += pas) {
+    const a = px + entre(-5, 5), b = y + entre(-5, 5), onde = Math.sin(a * .011 + b * .006) + Math.sin(a * .005 - b * .013);
+    brin(a, b, entre(13, 27), entre(.8, 1.7), entre(-.45, .45) + onde * .22, entre(108, 134), 15 + 27 * lueur(a, b) + onde * 2.5 + entre(-5, 6), .9);
+  }
+  // premier plan : touffes hautes en bas, plus hautes vers les coins
+  const n = L / 3.2;
+  for (let rang = 0; rang < 3; rang++) for (let i = 0; i < n; i++) {
+    const a = entre(-20, L + 20), bord = Math.abs(a / L - .5) * 2, haut = (34 + 92 * bord ** 2.2) * [1, .8, .55][rang] * entre(.55, 1.15);
+    brin(a, H + 6, haut, entre(1.8, 3.8), entre(-.4, .4), entre(98, 128), [20, 28, 36][rang] + entre(-5, 8), 1);
+  }
+  // rosée
+  for (let i = 0; i < L * H / 26000; i++) {
+    const a = alea() * L, b = alea() * H, t = entre(1.6, 4.2), d = x.createRadialGradient(a, b, 0, a, b, t);
+    d.addColorStop(0, "rgba(255,255,255,.95)"); d.addColorStop(.3, "rgba(225,255,215,.35)"); d.addColorStop(1, "rgba(225,255,215,0)"); x.fillStyle = d; x.fillRect(a - t, b - t, 2 * t, 2 * t);
+  }
+  // coins assombris pour garder les cartes lisibles
+  const v = x.createRadialGradient(L * .4, H * .2, 0, L * .5, H * .5, Math.hypot(L, H) * .62); v.addColorStop(0, "rgba(3,20,10,0)"); v.addColorStop(1, "rgba(3,20,10,.5)"); x.fillStyle = v; x.fillRect(0, 0, L, H);
+}
+herbe();
+let attenteHerbe;
+addEventListener("resize", () => { clearTimeout(attenteHerbe); attenteHerbe = setTimeout(herbe, 150); });
 
 // --- Affichage ---
 function afficher() {
