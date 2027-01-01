@@ -34,7 +34,7 @@ function demanderCode() {
     if (coffre) try {
       const brute = await cleDuCode(code, coffre), d = await ouvrir(brute, coffre);
       cle = brute; localStorage.setItem(CLE, btoa(String.fromCharCode(...brute)));
-      document.body.classList.remove("ferme"); recevoirDonnees(d); direct(); return;
+      document.body.classList.remove("ferme"); recevoirDonnees(d); direct(); preparerNotifs(); return;
     } catch { faux.textContent = "Ce n'est pas le bon code."; }
     bouton.disabled = false; bouton.textContent = "Ouvrir"; champ.focus();
   });
@@ -51,7 +51,7 @@ function recevoirDonnees(d) {
 async function relire() {
   let coffre;
   try { coffre = await coffreActuel(); } catch { if (donnees) montrer("connexion"); else document.querySelector("#vue").innerHTML = '<div class="carte vide"><h2>Pas de connexion</h2>Tes pronos s\'afficheront dès que tu auras du réseau.</div>'; return; }
-  try { recevoirDonnees(await ouvrir(cle, coffre)); } catch { localStorage.removeItem(CLE); cle = null; demanderCode(); }
+  try { recevoirDonnees(await ouvrir(cle, coffre)); } catch { localStorage.removeItem(CLE); cle = null; zone.hidden = true; demanderCode(); }
 }
 
 // --- Scores en direct ---
@@ -100,13 +100,58 @@ async function direct() {
   occupe = true;
   try { await (APPLI === "nhl" ? directNhl() : directFoot()); montrer(); } catch (e) { console.warn(e); } finally { occupe = false; }
 }
+
+// --- Notifications : le programme lafuz-notifs (Cloudflare) surveille les scores et prévient ce téléphone ---
+const NOTIFS = "https://lafuz-notifs.lafuz-applis.workers.dev", zone = document.createElement("section"), ACTIF = "lafuz-notifs-" + APPLI;
+let preuve = null;
+async function serveur(chemin, abo) {
+  preuve ??= btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new Uint8Array([...cle, ...new TextEncoder().encode("lafuz-notifs")]))))).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+  return json(NOTIFS + chemin, { method: abo ? "POST" : "GET", headers: { Authorization: "Bearer " + preuve, ...(abo && { "Content-Type": "application/json" }) }, body: abo && JSON.stringify({ appli: APPLI, abo }) });
+}
+const abonnement = async () => (await navigator.serviceWorker.ready).pushManager.getSubscription();
+async function abonner() {
+  const r = await navigator.serviceWorker.ready, { cle: publique } = await serveur("/cle"), attendue = octets(publique.replaceAll("-", "+").replaceAll("_", "/"));
+  let a = await r.pushManager.getSubscription();
+  if (a && a.options.applicationServerKey && String(new Uint8Array(a.options.applicationServerKey)) !== String(attendue)) { await a.unsubscribe(); a = null; }
+  a ??= await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: attendue });
+  await serveur("/abonner", a.toJSON());
+}
+function dessinerNotifs(message = "") {
+  const possible = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window, actif = possible && Notification.permission === "granted" && localStorage.getItem(ACTIF);
+  zone.className = "notifs"; zone.hidden = false;
+  const place = document.querySelector(actif ? "#maj" : "#vue"); if (zone.nextElementSibling !== place) place.before(zone);   // en haut tant que ce n'est pas activé, puis tout en bas
+  zone.innerHTML = !possible ? "<p>Pour recevoir les notifications, ouvre l'appli depuis son icône sur l'écran d'accueil.</p>"
+    : Notification.permission === "denied" ? "<p>Les notifications sont bloquées. Autorise-les dans les réglages de ton téléphone, puis rouvre l'appli.</p>"
+    : actif ? '<p>🔔 Notifications activées</p><div><button data-n="/essai">Faire un essai</button><button data-n="/arreter">Arrêter</button></div>'
+    : '<button class="grand" data-n="/abonner">🔔 Activer les notifications</button><p>Pronos prêts, buts, et gagné ou perdu.</p>';
+  if (message) { const p = document.createElement("p"); p.setAttribute("role", "status"); p.textContent = message; zone.append(p); }
+}
+zone.addEventListener("click", async e => {
+  const b = e.target.closest("[data-n]"); if (!b) return;
+  zone.querySelectorAll("button").forEach(x => x.disabled = true);
+  try {
+    if (b.dataset.n === "/abonner") {
+      if (await Notification.requestPermission() !== "granted") return dessinerNotifs("Notifications refusées.");
+      await abonner(); localStorage.setItem(ACTIF, "1"); dessinerNotifs("C'est bon, un essai arrive.");
+    } else {
+      const a = await abonnement();
+      if (b.dataset.n === "/arreter") { if (a) await serveur("/arreter", a.toJSON()); localStorage.removeItem(ACTIF); dessinerNotifs(); }
+      else { if (a) await serveur("/essai", a.toJSON()); else await abonner(); dessinerNotifs("Essai envoyé."); }
+    }
+  } catch (x) { console.warn(x); dessinerNotifs("Ça n'a pas marché. Vérifie ta connexion et réessaie."); }
+});
+function preparerNotifs() {
+  dessinerNotifs();
+  if (localStorage.getItem(ACTIF) && window.Notification?.permission === "granted") abonner().catch(x => console.warn(x));   // le téléphone change parfois d'adresse d'envoi
+}
+
 async function tour() { if (document.hidden || !cle) return; if (Date.now() - dernier > 110000) await relire(); await direct(); }
 
 addEventListener("DOMContentLoaded", async () => {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js").catch(() => {});
   const gardee = localStorage.getItem(CLE);
   if (!gardee) return demanderCode();
-  cle = octets(gardee); await relire(); direct();
+  cle = octets(gardee); await relire(); direct(); if (cle) preparerNotifs();
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) tour(); });
 setInterval(tour, 60000);
