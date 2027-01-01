@@ -238,7 +238,7 @@ function ticket(p) {
   const t = tickets[p.cle] || {}, champ = (quoi, nom, v, fin) => `<label>${nom} <input data-ticket="${h(p.cle)}" data-quoi="${quoi}" data-fini="${regle(p) ? 1 : ""}" data-bot="${p.bot[quoi] ?? ""}" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="–" value="${v}"${t[quoi] !== undefined ? ' class="change"' : ""}>${fin}</label>`;
   return `<div class="ticket"><button class="pris" data-prendre="${h(p.cle)}" aria-pressed="${p.pris}">${p.pris ? "Pris" : "Je l'ai pris"}</button>${!p.pris ? "" : champ("mise", "Ma mise", rond(p.mise), " €") + champ("cote", "Ma cote", p.cote ? nombre(p.cote) : "", "")}${p.pris && (t.mise !== undefined || t.cote !== undefined) ? `<button data-remettre="${h(p.cle)}">Remettre</button>` : ""}</div>`;
 }
-function garder(cle, t) { tickets[cle] = t; localStorage.setItem(COFFRE, JSON.stringify(tickets)); }
+function garder(cle, t) { tickets[cle] = { ...t, m: Date.now() }; localStorage.setItem(COFFRE, JSON.stringify(tickets)); envoyerBientot(); }
 function noter(cle, quoi, v, apres) {
   const t = { ...tickets[cle], pris: true };
   if (v === null) { delete t[quoi]; if (quoi === "cote") delete t.apres; }
@@ -280,6 +280,39 @@ document.addEventListener("click", e => {
   afficher(); scrollTo(0, y); [...document.querySelectorAll("[data-prendre]")].find(x => x.dataset.prendre === cle)?.focus({ preventScroll: true });
 });
 navigator.storage?.persist?.().catch(() => {});
+
+// --- Liaison PC et téléphone : tickets rangés dans un dépôt privé. Pour chaque prono, la modification la plus récente (m) gagne. ---
+const DEPOT = "https://api.github.com/repos/biakso/lafuz-tickets/contents/ftb.json";
+let relie = "", synchro = false, encore = false, redessiner = false, attenteEnvoi;
+const fusion = (la, ici) => { const r = { ...la }; for (const [k, t] of Object.entries(ici)) if (!r[k] || (t.m || 0) > (r[k].m || 0)) r[k] = t; return r; };
+const plat = o => JSON.stringify(Object.keys(o).sort().map(k => [k, Object.entries(o[k]).sort()]));
+async function synchroniser() {
+  const cle = window.DONNEES?.lien;
+  if (!cle || document.hidden) return;
+  if (synchro) { encore = true; return; }
+  synchro = true; encore = false;
+  const avant = relie;
+  try {
+    const headers = { Authorization: "Bearer " + cle, Accept: "application/vnd.github+json" }, r = await fetch(DEPOT, { headers, cache: "no-store" });
+    if (!r.ok && r.status !== 404) throw new Error("lecture " + r.status);
+    const f = r.ok ? await r.json() : null, la = f ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content), c => c.charCodeAt(0)))) : {}, tout = fusion(la, tickets);
+    if (plat(tout) !== plat(tickets)) { tickets = tout; localStorage.setItem(COFFRE, JSON.stringify(tickets)); redessiner = true; }
+    if (plat(tout) !== plat(la)) {
+      const content = btoa(Array.from(new TextEncoder().encode(JSON.stringify(tout)), b => String.fromCharCode(b)).join(""));
+      const w = await fetch(DEPOT, { method: "PUT", headers, body: JSON.stringify({ message: "Tickets", content, ...(f && { sha: f.sha }) }) });
+      if (w.status === 409 || w.status === 422) encore = true;   // l'autre appareil vient d'écrire : on relit
+      else if (!w.ok) throw new Error("envoi " + w.status);
+    }
+    relie = "ok";
+  } catch (e) { console.warn(e); relie = "non"; } finally { synchro = false; }
+  if (relie !== avant) redessiner = true;
+  if (redessiner && !document.activeElement?.dataset?.ticket) { redessiner = false; recalculer(); }   // pas pendant qu'il tape
+  if (encore) envoyerBientot();
+}
+function envoyerBientot() { clearTimeout(attenteEnvoi); attenteEnvoi = setTimeout(synchroniser, 1200); }
+
+document.addEventListener("visibilitychange", synchroniser);
+setTimeout(synchroniser, 1500); setTimeout(synchroniser, 5000);   // au démarrage, les données du téléphone arrivent un peu après
 
 // --- Cartes de pronos ---
 function carte(p) {
@@ -488,7 +521,7 @@ function afficher() {
   const alerte = D?.erreur ? `<div class="alerte">Pas de connexion. Tu vois les dernières données reçues.</div>` : "";
   $("#vue").innerHTML = !D ? '<div class="carte vide">Chargement de tes pronos…</div>' : alerte + { soir: pageSoir, recap: pageRecap, historique: pageHistorique }[etat.page](tous);
   if (etat.page === "recap") courbe(tous);
-  $("#maj").textContent = D?.releve ? "Mis à jour à " + heure(D.releve) + ". Actualisation automatique." : "";
+  $("#maj").textContent = D?.releve ? "Mis à jour à " + heure(D.releve) + ". Actualisation automatique." + ({ ok: " PC et téléphone reliés.", non: " Tickets pas encore synchronisés, je réessaie." }[relie] || "") : "";
   const { page, periode } = etat;
   localStorage.setItem("reglages-ftb", JSON.stringify({ page, periode }));
 }
@@ -509,7 +542,7 @@ addEventListener("resize", () => { if (etat.page === "recap") courbe(pronos()); 
 let vues = JSON.stringify(window.DONNEES);
 window.recevoir = () => { if (document.activeElement?.dataset?.ticket) return; const n = JSON.stringify(window.DONNEES); if (n !== vues) { vues = n; const y = scrollY; afficher(); scrollTo(0, y); } };
 afficher();
-
+setInterval(() => { const s = document.createElement("script"); s.src = "donnees.js?" + Date.now(); s.onload = s.onerror = () => s.remove(); document.head.append(s); }, 5000);
 </script>
 </body>
 </html>
