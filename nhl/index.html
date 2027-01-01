@@ -132,6 +132,11 @@ main .choix, main select { background: var(--epais); }
 .total { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 12px; align-items: end; margin: 0; padding-top: 16px; border-top: 1px solid var(--trait); }
 .total dt { color: var(--encre-2); font-size: 14px; } .total dd { margin: 0; font-size: 22px; font-weight: 650; white-space: nowrap; } .total div:last-child { text-align: right; } .total div:last-child dd { font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
 @media (max-width: 760px) { .total { grid-template-columns: 1fr 1fr; } .total div:last-child { grid-column: 1 / -1; text-align: left; } }
+.ticket .pris { display: inline-flex; align-items: center; gap: 8px; border-radius: 99px; padding: 0 16px; background: #ffffff1c; box-shadow: var(--bord); color: var(--encre); font-weight: 650; text-decoration: none; }
+.ticket .pris::before { content: ""; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--encre-2); } .ticket .pris:hover { background: var(--survol); }
+.ticket .pris[aria-pressed="true"] { background: var(--bon-fond); color: var(--bon); } .ticket .pris[aria-pressed="true"]::before { content: "✓"; width: auto; height: auto; box-shadow: none; font-weight: 800; }
+@media (max-width: 760px) { .ticket .pris { flex: 1 1 100%; justify-content: center; } }
+.bilan .sous { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--trait); font-size: 14px; }
 </style>
 <link rel="stylesheet" href="../tel.css">
 </head>
@@ -167,7 +172,7 @@ const TYPES = {
 };
 const EQUIPES = { ANA: "Anaheim", BOS: "Boston", BUF: "Buffalo", CAR: "Carolina", CBJ: "Columbus", CGY: "Calgary", CHI: "Chicago", COL: "Colorado", DAL: "Dallas", DET: "Detroit", EDM: "Edmonton", FLA: "Florida", LAK: "Los Angeles", MIN: "Minnesota", MTL: "Montréal", NJD: "New Jersey", NSH: "Nashville", NYI: "NY Islanders", NYR: "NY Rangers", OTT: "Ottawa", PHI: "Philadelphia", PIT: "Pittsburgh", SEA: "Seattle", SJS: "San Jose", STL: "St. Louis", TBL: "Tampa Bay", TOR: "Toronto", UTA: "Utah", VAN: "Vancouver", VGK: "Vegas", WPG: "Winnipeg", WSH: "Washington" };
 const FINI = ["OFF", "FINAL"], DIRECT = ["LIVE", "CRIT"];
-const etat = { page: "soir", ligue: "nhl", periode: "tout", type: "tous", resultat: "tous", ouverts: new Set() };
+const etat = { page: "soir", ligue: "nhl", periode: "tout", type: "tous", resultat: "tous", suivi: "moi", ouverts: new Set() };
 try { Object.assign(etat, JSON.parse(localStorage.getItem("reglages-nhl") || "{}")); } catch {}
 
 // --- Petits outils ---
@@ -230,14 +235,16 @@ const pastille = p => p.statut === "gagne" ? '<span class="pastille gagne">✓ G
   : p.statut === "annule" ? '<span class="pastille">Annulé</span>' : '<span class="pastille">En attente</span>';
 
 // --- Son ticket : la mise et la cote qu'il a vraiment jouées remplacent celles du bot (gardées sur cet appareil) ---
+const PRIS_AVANT = "2027-01-01";   // avant ce jour, sans coche, il avait tout joué
 const COFFRE = "tickets-nhl";
 let tickets = {};
 try { tickets = JSON.parse(localStorage.getItem(COFFRE) || "{}"); } catch {}
 const rond = v => nombre(v, Math.abs(v - Math.round(v)) < .005 ? 0 : 2);
 function perso(p, cle) {
-  const t = tickets[cle], q = { ...p, cle, bot: { mise: p.mise, cote: p.cote } };
-  if (!t) return q;
-  q.mise = t.mise ?? p.mise; q.cote = t.cote ?? p.cote;
+  const t = tickets[cle] || {}, bot = { mise: p.mise, cote: p.cote, gain: p.gain, source_cote: p.source_cote };
+  const pris = t.pris ?? (t.mise !== undefined || t.cote !== undefined ? t.mise !== 0 : p.jour < PRIS_AVANT), q = { ...p, cle, bot, pris };
+  if (!pris) return q;
+  q.mise = t.mise || p.mise; q.cote = t.cote ?? p.cote;
   if (t.cote) q.source_cote = "ta cote";
   if (p.statut === "perdu") q.gain = q.cote ? -q.mise : null;
   else if (p.statut === "gagne" && q.cote) {
@@ -248,15 +255,21 @@ function perso(p, cle) {
   return q;
 }
 function ticket(p) {
+  if (p.duBot) return "";
   const t = tickets[p.cle] || {}, champ = (quoi, nom, v, fin) => `<label>${nom} <input data-ticket="${h(p.cle)}" data-quoi="${quoi}" data-fini="${regle(p) ? 1 : ""}" data-bot="${p.bot[quoi] ?? ""}" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="–" value="${v}"${t[quoi] !== undefined ? ' class="change"' : ""}>${fin}</label>`;
-  return `<div class="ticket">${champ("mise", "Ma mise", rond(p.mise), " €")}${champ("cote", "Ma cote", p.cote ? nombre(p.cote) : "", "")}${tickets[p.cle] ? `<button data-remettre="${h(p.cle)}">Remettre</button>` : ""}</div>`;
+  return `<div class="ticket"><button class="pris" data-prendre="${h(p.cle)}" aria-pressed="${p.pris}">${p.pris ? "Pris" : "Je l'ai pris"}</button>${!p.pris ? "" : champ("mise", "Ma mise", rond(p.mise), " €") + champ("cote", "Ma cote", p.cote ? nombre(p.cote) : "", "")}${p.pris && (t.mise !== undefined || t.cote !== undefined) ? `<button data-remettre="${h(p.cle)}">Remettre</button>` : ""}</div>`;
 }
+function garder(cle, t) { tickets[cle] = t; localStorage.setItem(COFFRE, JSON.stringify(tickets)); }
 function noter(cle, quoi, v, apres) {
-  const t = { ...tickets[cle] };
-  if (v === null) { delete t[quoi]; if (quoi === "cote") delete t.apres; } else { t[quoi] = v; if (quoi === "cote") t.apres = apres; }
-  if (t.mise === undefined && t.cote === undefined) delete tickets[cle]; else tickets[cle] = t;
-  localStorage.setItem(COFFRE, JSON.stringify(tickets));
+  const t = { ...tickets[cle], pris: true };
+  if (v === null) { delete t[quoi]; if (quoi === "cote") delete t.apres; }
+  else if (quoi === "mise" && !v) { delete t.mise; t.pris = false; }   // mise 0 : pas pris
+  else { t[quoi] = v; if (quoi === "cote") t.apres = apres; }
+  garder(cle, t);
 }
+// Deux suivis séparés. Moi : les tickets pris, sa mise, sa cote. Le bot : tous les pronos, avec les chiffres du bot.
+const vue = (l, qui = etat.suivi) => qui === "bot" ? l.map(p => ({ ...p, ...p.bot, pris: true, duBot: true })) : l.filter(p => p.pris);
+const choixSuivi = () => `<div class="choix" role="group" aria-label="Quel suivi">${[["moi", "Moi"], ["bot", "Le bot"]].map(([v, n]) => `<button data-suivi="${v}" aria-pressed="${etat.suivi === v}">${n}</button>`).join("")}</div>`;
 let appui = false;
 addEventListener("pointerdown", () => appui = true, true);
 for (const e of ["pointerup", "pointercancel"]) addEventListener(e, () => appui = false, true);
@@ -280,7 +293,13 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("focusin", e => { if (e.target.dataset?.ticket) e.target.select(); });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset?.ticket) e.target.blur(); });
-document.addEventListener("click", e => { const b = e.target.closest("[data-remettre]"); if (b) { delete tickets[b.dataset.remettre]; localStorage.setItem(COFFRE, JSON.stringify(tickets)); recalculer(); } });
+document.addEventListener("click", e => { const b = e.target.closest("[data-remettre]"); if (b) { garder(b.dataset.remettre, { pris: true }); recalculer(); } });
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-prendre]"), cle = b?.dataset.prendre, y = scrollY;
+  if (!b) return;
+  garder(cle, { ...tickets[cle], pris: b.getAttribute("aria-pressed") !== "true" });
+  afficher(); scrollTo(0, y); [...document.querySelectorAll("[data-prendre]")].find(x => x.dataset.prendre === cle)?.focus({ preventScroll: true });
+});
 navigator.storage?.persist?.().catch(() => {});
 
 // --- Cartes de pronos ---
@@ -293,11 +312,11 @@ function ligne(s, p) {
 function carte(type, liste) {
   const nom = TYPES[etat.ligue][type] || type, seul = liste.length === 1 ? liste[0] : null, joues = liste.filter(regle);
   const haut = seul ? pastille(seul) : joues.length ? `<span class="pastille ${joues.some(p => p.statut === "gagne") ? "gagne" : "perdu"}">${joues.filter(p => p.statut === "gagne").length}/${joues.length} gagné${joues.filter(p => p.statut === "gagne").length > 1 ? "s" : ""}</span>` : pastille(liste[0]);
-  const avec = liste.filter(p => p.cote && regle(p)), gain = somme(avec, p => p.gain), attente = liste.filter(p => p.cote && p.statut === "en_attente");
+  const miens = liste.filter(p => p.pris), base = miens.length ? miens : liste, avec = base.filter(p => p.cote && regle(p)), gain = somme(avec, p => p.gain), attente = base.filter(p => p.cote && p.statut === "en_attente");
   let pied = "";
   if (seul && combine(seul)) pied += `<span>Chance estimée <b>${pourcent(seul.proba)}</b></span>`;
-  if (avec.length) pied += `<span>Résultat <b class="${couleur(gain)}">${euros(gain)}</b></span>`;
-  else if (attente.length) pied += `<span>${misesDe(attente) ? `Je touche <b>${touche(attente)}</b>` : "Pas joué"}</span>`;
+  if (avec.length) pied += `<span>${miens.length ? "Résultat" : "Résultat du bot"} <b class="${couleur(gain)}">${euros(gain)}</b></span>`;
+  else if (attente.length) pied += `<span>${miens.length ? "Je touche" : `Le bot mise ${rond(misesDe(attente))} € et toucherait`} <b>${touche(attente)}</b></span>`;
   const sources = [...new Set(liste.map(p => p.source_cote).filter(Boolean))].join(", ");
   if (sources) pied += `<span>${h(sources)}</span>`;
   return `<section class="carte prono"><div class="haut"><h2>${nom}</h2>${haut}</div>${liste.map(p => p.selections.map(s => ligne(s, p)).join("") + ticket(p)).join("")}${pied ? `<div class="pied chiffre">${pied}</div>` : ""}</section>`;
@@ -313,25 +332,29 @@ const fait = (nom, valeur, classe = "") => `<div><dt>${nom}</dt><dd class="${cla
 const touche = l => nombre(somme(l, p => p.mise * p.cote)) + " €";   // ce que le bookmaker rend, mise comprise
 const gagnes = l => `${l.filter(p => p.statut === "gagne").length} sur ${l.filter(regle).length}`;
 function bilanJour(ligue, jour) {
-  const liste = pronos(ligue).filter(p => p.jour === jour), entete = `<div class="entete"><h2>${NOMS[ligue]}</h2>`;
-  if (!liste.length) return `<section class="carte bilan">${entete}</div><p class="sous">Pas de prono ce jour-là.</p></section>`;
-  const avec = liste.filter(p => p.cote && p.statut !== "annule"), finis = avec.filter(regle), gain = somme(finis, p => p.gain), sans = liste.filter(p => !p.cote).length;
-  return `<section class="carte bilan">${entete}<span class="pastille">${liste.length} prono${liste.length > 1 ? "s" : ""}</span></div>
-    <div class="nom">Mise du jour</div><div class="somme">${rond(misesDe(liste))} €</div>${sans ? `<div class="nom">${sans} sans cote, non compté${sans > 1 ? "s" : ""}</div>` : ""}
-    <dl>${fait("Gagnés", liste.some(regle) ? gagnes(liste) : "–")}${fait("Résultat", finis.length ? euros(gain) : "–", couleur(gain))}${fait("Si tout passe, je touche", avec.length ? nombre(somme(avec, p => p.mise * p.cote), 0) + " €" : "–")}</dl></section>`;
+  const tous = pronos(ligue).filter(p => p.jour === jour), liste = vue(tous, "moi"), bot = vue(tous, "bot"), entete = `<div class="entete"><h2>${NOMS[ligue]}</h2>`;
+  if (!tous.length) return `<section class="carte bilan">${entete}</div><p class="sous">Pas de prono ce jour-là.</p></section>`;
+  const avec = liste.filter(p => p.cote && p.statut !== "annule"), finis = avec.filter(regle), gain = somme(finis, p => p.gain), sans = liste.filter(p => !p.cote).length, fb = bot.filter(p => p.cote && regle(p)), gb = somme(fb, p => p.gain);
+  return `<section class="carte bilan">${entete}<span class="pastille">${liste.length} pris sur ${tous.length}</span></div>
+    <div class="nom">J'ai misé</div><div class="somme">${rond(misesDe(liste))} €</div>${sans ? `<div class="nom">${sans} sans cote, non compté${sans > 1 ? "s" : ""}</div>` : ""}
+    <dl>${fait("Gagnés", liste.some(regle) ? gagnes(liste) : "–")}${fait(finis.length && finis.length < avec.length ? "Pour l'instant" : "Résultat", finis.length ? euros(gain) : "–", couleur(gain))}${fait("Si tout passe, je touche", avec.length ? nombre(somme(avec, p => p.mise * p.cote), 0) + " €" : "–")}</dl>
+    <p class="sous">Le bot, lui, joue tout : ${rond(misesDe(bot))} € misés${fb.length ? `, résultat <b class="${couleur(gb)}">${euros(gb)}</b>` : ""}.</p></section>`;
 }
 function bilanPeriode(ligue) {
-  const liste = filtrePeriode(pronos(ligue)).filter(regle), avec = liste.filter(p => p.cote), gain = somme(avec, p => p.gain), mise = misesDe(avec), jours = new Set(avec.map(p => p.jour)).size;
+  const periode = filtrePeriode(pronos(ligue)), liste = vue(periode).filter(regle), bot = vue(periode, "bot").filter(p => regle(p) && p.cote), gb = somme(bot, p => p.gain), avec = liste.filter(p => p.cote), gain = somme(avec, p => p.gain), mise = misesDe(avec), jours = new Set(avec.map(p => p.jour)).size;
   const entete = `<div class="entete"><h2>${NOMS[ligue]}</h2>`;
   if (!liste.length) return `<section class="carte bilan">${entete}</div><p class="sous">Aucun prono terminé pour l'instant.</p></section>`;
   return `<section class="carte bilan">${entete}<span class="pastille">${gagnes(liste)} gagné${liste.filter(p => p.statut === "gagne").length > 1 ? "s" : ""}</span></div>
     <div class="nom">${gain < 0 ? "Pertes" : "Gains"}</div><div class="somme ${couleur(gain)}">${avec.length ? euros(gain) : "–"}</div>
-    <dl>${fait("Total misé", rond(mise) + " €")}${fait("Mise par jour", jours ? nombre(mise / jours, 0) + " €" : "–")}${fait("Rendement", mise ? (gain > 0 ? "+" : gain < 0 ? "−" : "") + nombre(Math.abs(gain / mise * 100), 0) + " %" : "–", couleur(gain))}</dl></section>`;
+    <dl>${fait("Total misé", rond(mise) + " €")}${fait("Mise par jour", jours ? nombre(mise / jours, 0) + " €" : "–")}${fait("Rendement", mise ? (gain > 0 ? "+" : gain < 0 ? "−" : "") + nombre(Math.abs(gain / mise * 100), 0) + " %" : "–", couleur(gain))}</dl>
+    ${etat.suivi === "moi" ? `<p class="sous">Le bot, en jouant tout : ${rond(misesDe(bot))} € misés, <b class="${couleur(gb)}">${euros(gb)}</b>.</p>` : ""}</section>`;
 }
 
 // Simulation : il touche les pronos qui passent, l'appli affiche ce qu'il gagne ou perd. Ceux qui sont finis sont déjà comptés.
 const passe = new Set();
-function gainsPossibles(liste) {
+function gainsPossibles(soiree) {
+  const liste = vue(soiree, "moi");
+  if (!liste.length) return soiree.some(p => p.statut === "en_attente") ? `<section class="carte bloc"><h2>Quels tickets as-tu pris ?</h2><p class="sous">Plus bas, appuie sur « Je l'ai pris » sous chaque prono que tu as joué. Je calcule ensuite ce que tu peux gagner.</p></section>` : "";
   const joues = liste.filter(p => p.cote && p.mise && p.statut !== "annule"), attente = joues.filter(p => !regle(p));
   if (!attente.length) return "";
   const nom = p => (TYPES[etat.ligue][p.type] || p.type) + (etat.ligue === "liiga" ? ` : ${h(p.equipe)}` : ""), rend = p => regle(p) ? p.mise + p.gain : p.mise * p.cote, argent = v => nombre(v) + " €";
@@ -356,10 +379,9 @@ function pageSoir(tous) {
   if (!jours.length) return '<div class="carte vide"><h2>Pas encore de prono</h2>Ils s\'afficheront ici dès que le bot les aura préparés.</div>';
   const [jour, liste] = jours[0], auj = isoLocal(new Date()), ouvert = liste.some(p => p.statut === "en_attente");
   const titre = jour === auj ? "Les pronos de ce soir" : ouvert ? "Soirée en cours" : "Dernière soirée";
-  const n = liste.filter(regle).length, g = liste.filter(p => p.statut === "gagne").length;
-  const ici = misesDe(liste), autre = misesDe(pronos(etat.ligue === "nhl" ? "liiga" : "nhl").filter(p => p.jour === jour));
+  const ici = misesDe(vue(liste, "moi")), autre = misesDe(vue(pronos(etat.ligue === "nhl" ? "liiga" : "nhl"), "moi").filter(p => p.jour === jour));
   const suite = jour !== auj && !ouvert ? " Les prochains pronos arrivent dans les 3 heures avant le premier match." : "";
-  return `<div class="tete"><div><h1>${titre}</h1><p class="sous">${dateLongue(jour)}${n ? `, ${g} gagné${g > 1 ? "s" : ""} sur ${n}` : ``}.${autre && ici ? ` NHL et Liiga ensemble : ${rond(ici + autre)} € misés.` : ""}${suite}</p></div></div>${bilanJour(etat.ligue, jour)}${gainsPossibles(liste)}${cartes(liste)}`;
+  return `<div class="tete"><div><h1>${titre}</h1><p class="sous">${dateLongue(jour)}.${autre && ici ? ` NHL et Liiga ensemble : ${rond(ici + autre)} € misés.` : ""}${suite}</p></div></div>${bilanJour(etat.ligue, jour)}${gainsPossibles(liste)}${cartes(liste)}`;
 }
 
 function filtrePeriode(tous) {
@@ -370,11 +392,11 @@ function filtrePeriode(tous) {
   return tous.filter(p => p.jour >= isoLocal(d));
 }
 function pageRecap(tous) {
-  const liste = filtrePeriode(tous).filter(regle), avec = liste.filter(p => p.cote);
+  const liste = vue(filtrePeriode(tous)).filter(regle), avec = liste.filter(p => p.cote);
   const choix = [["tout", "Tout"], ["7", "7 jours"], ["30", "30 jours"], ["mois", "Ce mois"]].map(([v, n]) => `<button data-periode="${v}" aria-pressed="${etat.periode === v}">${n}</button>`).join("");
-  const tete = `<div class="tete"><div><h1>Récap</h1><p class="sous">Depuis le ${jourDe(DEBUT).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}. Calculé avec ta mise et ta cote quand tu les as changées.</p></div><div class="choix" role="group" aria-label="Période">${choix}</div></div>`;
+  const tete = `<div class="tete"><div><h1>Récap</h1><p class="sous">Depuis le ${jourDe(DEBUT).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}. ${etat.suivi === "moi" ? "Seulement les tickets que tu as pris, avec ta mise et ta cote" : "Tous les pronos, comme si tu les jouais tous avec la mise du bot"}.</p></div><div class="filtres">${choixSuivi()}<div class="choix" role="group" aria-label="Période">${choix}</div></div></div>`;
   const haut = tete + (liste.length ? bilanPeriode(etat.ligue) : "");
-  if (!liste.length) return haut + '<div class="carte vide"><h2>On repart de zéro</h2>Les gains et la réussite s\'afficheront ici dès les premiers résultats.</div>';
+  if (!liste.length) return haut + '<div class="carte vide"><h2>Rien de terminé pour l\'instant</h2>Les gains s\'afficheront ici dès les premiers résultats.</div>';
   const soirees = parJour(avec).map(([j, l]) => [j, somme(l, p => p.gain)]).reverse();
   const lignes = ordre(liste).map(([t, l]) => {
     const c = l.filter(p => p.cote), k = l.filter(p => p.statut === "gagne").length, e = somme(c, p => p.gain);
@@ -409,7 +431,7 @@ function pageHistorique(tous) {
   if (etat.type !== "tous" && !types[etat.type]) etat.type = "tous";
   const option = (v, n, c) => `<option value="${v}"${v === c ? " selected" : ""}>${n}</option>`;
   const liste = tous.filter(p => (etat.type === "tous" || p.type === etat.type) && (etat.resultat === "tous" || p.statut === etat.resultat));
-  let sortie = `<div class="tete"><div><h1>Historique</h1><p class="sous">Toutes les soirées, de la plus récente à la plus ancienne.</p></div><div class="filtres">
+  let sortie = `<div class="tete"><div><h1>Historique</h1><p class="sous">Toutes les soirées, de la plus récente à la plus ancienne.</p></div><div class="filtres">${choixSuivi()}
     <select id="f-type" aria-label="Type de prono">${option("tous", "Tous les types", etat.type)}${Object.entries(types).map(([v, n]) => option(v, n, etat.type)).join("")}</select>
     <select id="f-resultat" aria-label="Résultat">${[["tous", "Tous les résultats"], ["gagne", "Gagnés"], ["perdu", "Perdus"], ["en_attente", "En attente"]].map(([v, n]) => option(v, n, etat.resultat)).join("")}</select></div></div>`;
   if (!liste.length) return sortie + '<div class="carte vide">Aucun prono ne correspond à ces filtres.</div>';
@@ -417,13 +439,13 @@ function pageHistorique(tous) {
   for (const [jour, l] of parJour(liste)) {
     if (jour.slice(0, 7) !== mois) {
       mois = jour.slice(0, 7);
-      const m = liste.filter(p => p.jour.startsWith(mois) && p.cote && regle(p)), t = somme(m, p => p.gain), nom = jourDe(jour).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+      const m = vue(liste).filter(p => p.jour.startsWith(mois) && p.cote && regle(p)), t = somme(m, p => p.gain), nom = jourDe(jour).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
       sortie += `<div class="mois"><h2>${nom[0].toUpperCase() + nom.slice(1)}</h2><b class="chiffre ${couleur(t)}">${m.length ? euros(t) : ""}</b></div>`;
     }
-    const n = l.filter(regle), avec = n.filter(p => p.cote), t = somme(avec, p => p.gain), cle = etat.ligue + jour;
+    const v = vue(l), n = v.filter(regle), avec = n.filter(p => p.cote), t = somme(avec, p => p.gain), cle = etat.ligue + jour;
     sortie += `<details class="carte" data-cle="${cle}"${etat.ouverts.has(cle) ? " open" : ""}><summary><span class="jour">${dateLongue(jour)}</span>
-      <span class="sous compte" style="margin:0">${n.length ? `${n.filter(p => p.statut === "gagne").length} sur ${n.length}` : "en attente"}${misesDe(l) ? `, ${rond(misesDe(l))} € misés` : ""}</span>
-      <span class="euros chiffre ${couleur(t)}">${avec.length ? euros(t) : "–"}</span><span class="fleche" aria-hidden="true">›</span></summary>${cartes(l)}</details>`;
+      <span class="sous compte" style="margin:0">${n.length ? `${n.filter(p => p.statut === "gagne").length} sur ${n.length}` : v.length ? "en attente" : "aucun pris"}${misesDe(v) ? `, ${rond(misesDe(v))} € misés` : ""}</span>
+      <span class="euros chiffre ${couleur(t)}">${avec.length ? euros(t) : "–"}</span><span class="fleche" aria-hidden="true">›</span></summary>${cartes(etat.suivi === "bot" ? v : l)}</details>`;
   }
   return sortie;
 }
@@ -433,7 +455,7 @@ function courbe(tous) {
   const zone = $("#courbe");
   if (!zone) return;
   let cumul = 0;
-  const pts = parJour(filtrePeriode(tous).filter(p => regle(p) && p.cote)).reverse().map(([jour, l]) => { const g = somme(l, p => p.gain); return { jour, g, c: cumul += g }; });
+  const pts = parJour(vue(filtrePeriode(tous)).filter(p => regle(p) && p.cote)).reverse().map(([jour, l]) => { const g = somme(l, p => p.gain); return { jour, g, c: cumul += g }; });
   const L = zone.clientWidth, H = 240, g = 58, d = 74, haut = 16, bas = 28;
   let min = Math.min(0, ...pts.map(p => p.c)), max = Math.max(0, ...pts.map(p => p.c));
   const brut = (max - min || 10) / 4, puiss = 10 ** Math.floor(Math.log10(brut)), pas = [1, 2, 5, 10].map(k => k * puiss).find(k => k >= brut);
@@ -568,11 +590,11 @@ function afficher() {
   localStorage.setItem("reglages-nhl", JSON.stringify({ page, ligue, periode }));
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-page],[data-ligue],[data-periode]");
+  const b = e.target.closest("[data-page],[data-suivi],[data-ligue],[data-periode]");
   if (!b) return;
   Object.assign(etat, b.dataset);
   afficher();
-  if (b.dataset.periode) $(`[data-periode="${etat.periode}"]`).focus(); else scrollTo(0, 0);
+  if (b.dataset.periode) $(`[data-periode="${etat.periode}"]`).focus(); else if (b.dataset.suivi) $(`[data-suivi="${etat.suivi}"]`).focus(); else scrollTo(0, 0);
 });
 document.addEventListener("change", e => {
   if (e.target.id === "f-type") etat.type = e.target.value; else if (e.target.id === "f-resultat") etat.resultat = e.target.value; else return;
