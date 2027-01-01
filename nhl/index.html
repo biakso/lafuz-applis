@@ -142,6 +142,7 @@ main .choix, main select { background: var(--epais); }
 <script>
 "use strict";
 const DEBUT = "2026-12-31";   // on repart de zéro à cette soirée (même date que DEBUT dans bilan.py du bot)
+const SANS_VAINQUEURS = "2027-01-01";   // il ne joue plus le combiné vainqueurs depuis cette soirée (40 € par soir)
 const TYPES = {
   nhl: { vainqueur: "Combiné vainqueurs", buteur: "Combiné 3 buteurs", combine: "Combiné favoris pointeurs", combine_soiree: "Combiné de la soirée",
          combine2: "Combiné 2+ points", combine_buteurs: "Grand combiné buteurs", pointeur: "Pointeurs (ancien format)" },
@@ -172,7 +173,7 @@ let matchs = new Map();
 function pronos(ligue = etat.ligue) {
   const D = window.DONNEES || {};
   matchs = new Map(Object.values(D.scores || {}).flatMap(s => s.matchs || []).map(m => [m.id, m]));
-  if (ligue === "nhl") return (D.nhl?.paris || []).filter(p => p.soiree >= DEBUT).map(p => ({ ...p, jour: p.soiree, type: p.categorie, proba: p.selections.reduce((t, s) => t * s.proba, 1) }));
+  if (ligue === "nhl") return (D.nhl?.paris || []).filter(p => p.soiree >= DEBUT && !(p.categorie === "vainqueur" && p.soiree >= SANS_VAINQUEURS)).map(p => ({ ...p, jour: p.soiree, type: p.categorie, proba: p.selections.reduce((t, s) => t * s.proba, 1) }));
   return (D.liiga?.paris || []).filter(p => p.jour >= DEBUT).map(p => ({ ...p, selections: [{ type: "liiga", nom: p.equipe, proba: p.proba, cote: p.cote, contre: p.adversaire }] }));
 }
 const regle = p => p.statut === "gagne" || p.statut === "perdu";
