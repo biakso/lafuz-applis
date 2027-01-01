@@ -137,6 +137,8 @@ main .choix, main select { background: var(--epais); }
 .ticket .pris[aria-pressed="true"] { background: var(--bon-fond); color: var(--bon); } .ticket .pris[aria-pressed="true"]::before { content: "✓"; width: auto; height: auto; box-shadow: none; font-weight: 800; }
 @media (max-width: 760px) { .ticket .pris { flex: 1 1 100%; justify-content: center; } }
 .bilan .sous { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--trait); font-size: 14px; }
+.termines { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; padding: 10px 22px; } .termines p { margin: 0; }
+.lien { border: 0; background: none; min-height: 44px; padding: 0; color: var(--accent); font-weight: 600; cursor: pointer; } .lien:hover { text-decoration: underline; }
 </style>
 <link rel="stylesheet" href="../tel.css">
 </head>
@@ -187,8 +189,16 @@ let matchs = new Map();
 function pronos() {
   const D = window.DONNEES || {};
   matchs = new Map(Object.values(D.scores || {}).flatMap(s => s.matchs || []).map(m => [m.id, m]));
-  return (D.foot?.paris || []).filter(p => p.jour >= DEBUT).map(p => ({ ...p, pari: p.type, type: p.type.includes(".5") ? "buts" : "victoire" })).map(p => perso(p, [p.jour, p.match, p.pari].join("|")));
+  return (D.foot?.paris || []).filter(p => p.jour >= DEBUT).map(trancher).map(p => ({ ...p, pari: p.type, type: p.type.includes(".5") ? "buts" : "victoire" })).map(p => perso(p, [p.jour, p.match, p.pari].join("|")));
 }
+// Match fini, mais bot pas encore repassé : le score suffit pour donner le résultat.
+function trancher(p) {
+  const m = matchs.get(p.match);
+  if (p.statut !== "en_attente" || m?.etat !== "post" || m.statut !== "STATUS_FULL_TIME") return p;
+  const buts = m.sd + m.se, ok = { "1": m.sd > m.se, "2": m.sd < m.se, "+2.5": buts > 2, "-2.5": buts < 3 }[p.type];
+  return ok === undefined ? p : { ...p, statut: ok ? "gagne" : "perdu", score: [m.sd, m.se], gain: ok ? Math.round(p.mise * (p.cote - 1) * 100) / 100 : -p.mise };
+}
+const fini = p => p.statut !== "en_attente" || matchs.get(p.match)?.statut === "STATUS_FULL_TIME";
 const regle = p => p.statut === "gagne" || p.statut === "perdu";
 const parJour = l => { const m = new Map(); for (const p of l) (m.get(p.jour) || m.set(p.jour, []).get(p.jour)).push(p); return [...m].sort((a, b) => a[0] < b[0] ? 1 : -1); };
 const combine = p => p.selections.length > 1;
@@ -374,16 +384,24 @@ document.addEventListener("click", e => {
   ([...document.querySelectorAll(".cases [data-passe]")].find(x => x.dataset.passe === v) || $(".simu .tout"))?.focus({ preventScroll: true });
 });
 
+// Les pronos terminés quittent la page du jour : ils restent dans l'Historique.
+function termines(l, jour) {
+  if (!l.length) return "";
+  const n = l.length, tout = `<button class="lien" data-page="historique" data-ouvre="${etat.ligue + jour}">Voir dans l'Historique ›</button>`;
+  return `<section class="carte bloc termines"><p><b>${n} prono${n > 1 ? "s" : ""} terminé${n > 1 ? "s" : ""}</b></p>${tout}</section>`;
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-ouvre]"); if (b) etat.ouverts.add(b.dataset.ouvre); }, true);
+
 function pageSoir(tous) {
   const jours = parJour(tous), auj = isoLocal(new Date());
   if (!jours.length) return '<div class="carte vide"><h2>Pas encore de prono</h2>Ils s\'afficheront ici dès que le bot les aura préparés.</div>';
   // le jour même s'il a des pronos, sinon le prochain, sinon le dernier
   const [jour, liste] = jours.find(x => x[0] === auj) || jours.filter(x => x[0] > auj).pop() || jours[0];
-  const suivant = jours.filter(x => x[0] > jour).pop();
+  const suivant = jours.filter(x => x[0] > jour).pop(), ouverts = liste.filter(p => !fini(p));
   const titre = jour === auj ? "Les pronos du jour" : jour > auj ? "Les prochains pronos" : "Derniers pronos";
   const suite = jour < auj ? " Pas de grand match à jouer aujourd'hui, ou pronos pas encore prêts." : "";
   return `<div class="tete"><div><h1>${titre}</h1><p class="sous">${dateLongue(jour)}.${suite}</p></div></div>
-    ${bilanJour("Paris simples", jour)}${gainsPossibles(liste)}${cartes(liste)}${suivant ? `<h2 class="detail">Ensuite, ${dateLongue(suivant[0])}</h2>${cartes(suivant[1])}` : ""}`;
+    ${bilanJour("Paris simples", jour)}${ouverts.length ? gainsPossibles(liste) + cartes(ouverts) : ""}${termines(liste.filter(fini), jour)}${suivant ? `<h2 class="detail">Ensuite, ${dateLongue(suivant[0])}</h2>${cartes(suivant[1])}` : ""}`;
 }
 
 function filtrePeriode(tous) {

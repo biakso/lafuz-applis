@@ -137,6 +137,8 @@ main .choix, main select { background: var(--epais); }
 .ticket .pris[aria-pressed="true"] { background: var(--bon-fond); color: var(--bon); } .ticket .pris[aria-pressed="true"]::before { content: "✓"; width: auto; height: auto; box-shadow: none; font-weight: 800; }
 @media (max-width: 760px) { .ticket .pris { flex: 1 1 100%; justify-content: center; } }
 .bilan .sous { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--trait); font-size: 14px; }
+.termines { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; padding: 10px 22px; } .termines p { margin: 0; }
+.lien { border: 0; background: none; min-height: 44px; padding: 0; color: var(--accent); font-weight: 600; cursor: pointer; } .lien:hover { text-decoration: underline; }
 </style>
 <link rel="stylesheet" href="../tel.css">
 </head>
@@ -198,6 +200,8 @@ function pronos(ligue = etat.ligue) {
   if (ligue === "nhl") return (D.nhl?.paris || []).filter(p => p.soiree >= DEBUT && !(p.categorie === "vainqueur" && p.soiree >= SANS_VAINQUEURS)).map(p => ({ ...p, jour: p.soiree, type: p.categorie, proba: p.selections.reduce((t, s) => t * s.proba, 1) })).map(p => perso(p, [p.jour, p.type, ...p.selections.map(s => s.joueur_id || s.equipe)].join("|")));
   return (D.liiga?.paris || []).filter(p => p.jour >= DEBUT).map(p => ({ ...p, selections: [{ type: "liiga", match: p.match, nom: p.equipe, proba: p.proba, cote: p.cote, contre: p.adversaire }] })).map(p => perso(p, ["liiga", p.jour, p.type, p.equipe, p.adversaire].join("|")));
 }
+// Combiné fini : le bot a donné le résultat, ou tous ses matchs sont terminés (Liiga : pas de scores ici, on attend le bot).
+const fini = p => p.statut !== "en_attente" || p.selections.every(s => FINI.includes(matchs.get(s.match)?.etat));
 const regle = p => p.statut === "gagne" || p.statut === "perdu";
 const parJour = l => { const m = new Map(); for (const p of l) (m.get(p.jour) || m.set(p.jour, []).get(p.jour)).push(p); return [...m].sort((a, b) => a[0] < b[0] ? 1 : -1); };
 const combine = p => p.selections.length > 1;
@@ -407,14 +411,22 @@ document.addEventListener("click", e => {
   ([...document.querySelectorAll(".cases [data-passe]")].find(x => x.dataset.passe === v) || $(".simu .tout"))?.focus({ preventScroll: true });
 });
 
+// Les pronos terminés quittent la page du jour : ils restent dans l'Historique.
+function termines(l, jour) {
+  if (!l.length) return "";
+  const n = l.length, tout = `<button class="lien" data-page="historique" data-ouvre="${etat.ligue + jour}">Voir dans l'Historique ›</button>`;
+  return `<section class="carte bloc termines"><p><b>${n} prono${n > 1 ? "s" : ""} terminé${n > 1 ? "s" : ""}</b></p>${tout}</section>`;
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-ouvre]"); if (b) etat.ouverts.add(b.dataset.ouvre); }, true);
+
 function pageSoir(tous) {
   const jours = parJour(tous);
   if (!jours.length) return '<div class="carte vide"><h2>Pas encore de prono</h2>Ils s\'afficheront ici dès que le bot les aura préparés.</div>';
-  const [jour, liste] = jours[0], auj = isoLocal(new Date()), ouvert = liste.some(p => p.statut === "en_attente");
+  const [jour, liste] = jours[0], auj = isoLocal(new Date()), ouverts = liste.filter(p => !fini(p)), ouvert = ouverts.length > 0;
   const titre = jour === auj ? "Les pronos de ce soir" : ouvert ? "Soirée en cours" : "Dernière soirée";
   const ici = misesDe(vue(liste, "moi")), autre = misesDe(vue(pronos(etat.ligue === "nhl" ? "liiga" : "nhl"), "moi").filter(p => p.jour === jour));
   const suite = jour !== auj && !ouvert ? " Les prochains pronos arrivent dans les 3 heures avant le premier match." : "";
-  return `<div class="tete"><div><h1>${titre}</h1><p class="sous">${dateLongue(jour)}.${autre && ici ? ` NHL et Liiga ensemble : ${rond(ici + autre)} € misés.` : ""}${suite}</p></div></div>${bilanJour(etat.ligue, jour)}${gainsPossibles(liste)}${cartes(liste)}`;
+  return `<div class="tete"><div><h1>${titre}</h1><p class="sous">${dateLongue(jour)}.${autre && ici ? ` NHL et Liiga ensemble : ${rond(ici + autre)} € misés.` : ""}${suite}</p></div></div>${bilanJour(etat.ligue, jour)}${ouvert ? gainsPossibles(liste) + cartes(ouverts) : ""}${termines(liste.filter(fini), jour)}`;
 }
 
 function filtrePeriode(tous) {
