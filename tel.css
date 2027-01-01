@@ -19,6 +19,5 @@ header { padding-top: calc(10px + env(safe-area-inset-top)); }
   .bilan .somme { font-size: 42px; }
   .bilan dl { align-items: end; }
   table { min-width: 0; } th, td { white-space: normal; padding-left: 5px; padding-right: 5px; } td { overflow-wrap: break-word; } td:not(:first-child) { white-space: nowrap; }
-  .gains th:nth-last-child(n+3):not(:first-child), .gains td:nth-last-child(n+3):not(:first-child) { display: none; }   /* chance et mise : déjà sur les cartes */
   .bloc { padding: 18px 16px; }
 }

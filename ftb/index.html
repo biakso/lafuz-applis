@@ -121,6 +121,17 @@ main .choix, main select { background: var(--epais); }
 .ticket input { width: 78px; height: 40px; border: 0; border-radius: 12px; background: #0005; box-shadow: inset 0 0 0 1px #ffffff40; color: var(--encre); font: 650 16px/1 "Segoe UI", system-ui, sans-serif; text-align: center; font-variant-numeric: tabular-nums; }
 .ticket input:hover { box-shadow: inset 0 0 0 1px #ffffff80; } .ticket input.change { box-shadow: inset 0 0 0 2px var(--accent); }
 .ticket button { border: 0; background: none; min-height: 40px; padding: 0 4px; color: var(--encre-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .ticket button:hover { color: var(--encre); }
+.simu { padding-bottom: 20px; } .simu .tetiere { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.simu .tout { border: 0; border-radius: 99px; min-height: 40px; padding: 0 16px; background: #ffffff1c; box-shadow: var(--bord); cursor: pointer; white-space: nowrap; } .simu .tout:hover { background: var(--survol); }
+.cases { display: grid; gap: 8px; margin: 14px 0 16px; }
+.cases button, .cases .fini { display: grid; grid-template-columns: 26px 1fr auto; gap: 12px; align-items: center; width: 100%; min-height: 52px; padding: 8px 16px; border: 0; border-radius: 16px; background: var(--creux); text-align: left; }
+.cases button { cursor: pointer; } .cases button:hover { background: var(--survol); }
+.cases i { width: 24px; height: 24px; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--encre-2); display: grid; place-items: center; font: 800 15px/1 "Segoe UI", sans-serif; }
+.cases [aria-pressed="true"] { background: var(--bon-fond); } .cases [aria-pressed="true"] i { background: var(--bon); box-shadow: none; color: #06251a; }
+.cases .fini i { box-shadow: none; } .cases .nom { font-weight: 600; } .cases small { display: block; color: var(--encre-2); font-size: 13px; font-weight: 400; } .cases .droite { text-align: right; white-space: nowrap; font-weight: 650; }
+.total { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 12px; align-items: end; margin: 0; padding-top: 16px; border-top: 1px solid var(--trait); }
+.total dt { color: var(--encre-2); font-size: 14px; } .total dd { margin: 0; font-size: 22px; font-weight: 650; white-space: nowrap; } .total div:last-child { text-align: right; } .total div:last-child dd { font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
+@media (max-width: 760px) { .total { grid-template-columns: 1fr 1fr; } .total div:last-child { grid-column: 1 / -1; text-align: left; } }
 </style>
 <link rel="stylesheet" href="../tel.css">
 </head>
@@ -285,20 +296,27 @@ function bilanPeriode(ligue) {
     <dl>${fait("Total misé", rond(mise) + " €")}${fait("Mise par jour", jours ? nombre(mise / jours, 0) + " €" : "–")}${fait("Rendement", mise ? (gain > 0 ? "+" : gain < 0 ? "−" : "") + nombre(Math.abs(gain / mise * 100), 0) + " %" : "–", couleur(gain))}</dl></section>`;
 }
 
-// Bilan du jour selon le nombre de pronos en attente qui passent (du moins bon cas au meilleur).
+// Simulation : il touche les pronos qui passent, l'appli affiche ce qu'il gagne ou perd. Ceux qui sont finis sont déjà comptés.
+const passe = new Set();
 function gainsPossibles(liste) {
-  const attente = liste.filter(p => p.cote && p.mise && p.statut === "en_attente").sort((a, b) => a.cote - b.cote), n = attente.length;
-  if (!n) return "";
-  const deja = somme(liste.filter(regle), p => p.gain), mises = misesDe(attente), recu = l => somme(l, p => p.mise * p.cote);
-  const ecart = (a, b, f) => Math.abs(a - b) < .005 ? f(a) : `${f(a)} à ${f(b)}`, argent = v => nombre(v) + " €";
-  const rangs = Array.from({ length: n + 1 }, (_, i) => n - i).map(k => {
-    const bas = recu(attente.slice(0, k)), haut = recu(attente.slice(n - k)), net = [deja + bas - mises, deja + haut - mises];
-    const nom = k === 0 ? "Aucun ne passe" : k === n ? (n === 1 ? "Il passe" : `Les ${n} passent`) : k === 1 ? "1 seul passe" : `${k} passent`;
-    return `<tr><td>${nom}</td><td>${k ? ecart(bas, haut, argent) : "–"}</td><td class="${couleur(net[0])}">${ecart(...net, euros)}</td></tr>`;
-  }).join("");
-  return `<section class="carte bloc gains"><h2>Combien je gagne ?</h2><p class="sous">« Je touche » : ta mise est comprise. « Bilan du jour » : ce qu'il te reste une fois toutes les mises enlevées${deja ? ", pronos terminés compris" : ""}.</p>
-    <div class="defile"><table><thead><tr><th>S'il y en a…</th><th>Je touche</th><th>Bilan du jour</th></tr></thead><tbody>${rangs}</tbody></table></div></section>`;
+  const joues = liste.filter(p => p.cote && p.mise && p.statut !== "annule").sort((a, b) => a.debut < b.debut ? -1 : 1), attente = joues.filter(p => !regle(p));
+  if (!attente.length) return "";
+  const nom = p => `${h(p.nom)}<small>${h(p.dom)} – ${h(p.ext)}</small>`, rend = p => regle(p) ? p.mise + p.gain : p.mise * p.cote, argent = v => nombre(v) + " €";
+  const mise = misesDe(joues), recu = somme(joues.filter(p => regle(p) ? p.statut === "gagne" : passe.has(p.cle)), rend), net = Math.round((recu - mise) * 100) / 100, tous = attente.every(p => passe.has(p.cle));
+  const rang = p => regle(p) ? `<div class="fini"><i class="signe ${p.statut === "gagne" ? "ok" : "non"}">${p.statut === "gagne" ? "✓" : "✕"}</i><span class="nom">${nom(p)}<small>${p.statut === "gagne" ? "Déjà gagné" : "Déjà perdu"}</small></span><span class="droite chiffre">${argent(p.statut === "gagne" ? rend(p) : 0)}</span></div>`
+    : `<button data-passe="${h(p.cle)}" aria-pressed="${passe.has(p.cle)}"><i>${passe.has(p.cle) ? "✓" : ""}</i><span class="nom">${nom(p)}<small>Mise ${rond(p.mise)} €</small></span><span class="droite chiffre">${argent(rend(p))}</span></button>`;
+  return `<section class="carte bloc simu"><div class="tetiere"><h2>Combien je gagne ?</h2><button class="tout" data-passe="${tous ? "aucun" : "tous"}">${tous ? "Tout décocher" : "Tout cocher"}</button></div><p class="sous">Touche les pronos qui passent, je calcule.</p>
+    <div class="cases">${joues.map(rang).join("")}</div>
+    <dl class="total chiffre"><div><dt>J'ai misé</dt><dd>${argent(mise)}</dd></div><div><dt>Je touche</dt><dd>${argent(recu)}</dd></div><div><dt>${net > 0 ? "Je gagne" : net < 0 ? "Je perds" : "Ni gain ni perte"}</dt><dd class="${couleur(net)}">${euros(net)}</dd></div></dl></section>`;
 }
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-passe]"), v = b?.dataset.passe;
+  if (!b) return;
+  if (v === "tous" || v === "aucun") document.querySelectorAll(".cases [data-passe]").forEach(x => passe[v === "tous" ? "add" : "delete"](x.dataset.passe));
+  else passe[passe.has(v) ? "delete" : "add"](v);
+  const y = scrollY; afficher(); scrollTo(0, y);
+  ([...document.querySelectorAll(".cases [data-passe]")].find(x => x.dataset.passe === v) || $(".simu .tout"))?.focus({ preventScroll: true });
+});
 
 function pageSoir(tous) {
   const jours = parJour(tous), auj = isoLocal(new Date());
