@@ -196,7 +196,7 @@ function pronos(ligue = etat.ligue) {
   const D = window.DONNEES || {};
   matchs = new Map(Object.values(D.scores || {}).flatMap(s => s.matchs || []).map(m => [m.id, m]));
   if (ligue === "nhl") return (D.nhl?.paris || []).filter(p => p.soiree >= DEBUT && !(p.categorie === "vainqueur" && p.soiree >= SANS_VAINQUEURS)).map(p => ({ ...p, jour: p.soiree, type: p.categorie, proba: p.selections.reduce((t, s) => t * s.proba, 1) })).map(p => perso(p, [p.jour, p.type, ...p.selections.map(s => s.joueur_id || s.equipe)].join("|")));
-  return (D.liiga?.paris || []).filter(p => p.jour >= DEBUT).map(p => ({ ...p, selections: [{ type: "liiga", nom: p.equipe, proba: p.proba, cote: p.cote, contre: p.adversaire }] })).map(p => perso(p, ["liiga", p.jour, p.type, p.equipe, p.adversaire].join("|")));
+  return (D.liiga?.paris || []).filter(p => p.jour >= DEBUT).map(p => ({ ...p, selections: [{ type: "liiga", match: p.match, nom: p.equipe, proba: p.proba, cote: p.cote, contre: p.adversaire }] })).map(p => perso(p, ["liiga", p.jour, p.type, p.equipe, p.adversaire].join("|")));
 }
 const regle = p => p.statut === "gagne" || p.statut === "perdu";
 const parJour = l => { const m = new Map(); for (const p of l) (m.get(p.jour) || m.set(p.jour, []).get(p.jour)).push(p); return [...m].sort((a, b) => a[0] < b[0] ? 1 : -1); };
@@ -257,7 +257,7 @@ function perso(p, cle) {
 function ticket(p) {
   if (p.duBot) return "";
   const t = tickets[p.cle] || {}, champ = (quoi, nom, v, fin) => `<label>${nom} <input data-ticket="${h(p.cle)}" data-quoi="${quoi}" data-fini="${regle(p) ? 1 : ""}" data-bot="${p.bot[quoi] ?? ""}" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="–" value="${v}"${t[quoi] !== undefined ? ' class="change"' : ""}>${fin}</label>`;
-  return `<div class="ticket"><button class="pris" data-prendre="${h(p.cle)}" aria-pressed="${p.pris}">${p.pris ? "Pris" : "Je l'ai pris"}</button>${!p.pris ? "" : champ("mise", "Ma mise", rond(p.mise), " €") + champ("cote", "Ma cote", p.cote ? nombre(p.cote) : "", "")}${p.pris && (t.mise !== undefined || t.cote !== undefined) ? `<button data-remettre="${h(p.cle)}">Remettre</button>` : ""}</div>`;
+  return `<div class="ticket"><button class="pris" data-prendre="${h(p.cle)}" aria-pressed="${p.pris}">${p.pris ? "Pris" : "Je l'ai pris"}</button>${champ("mise", "Ma mise", rond(t.mise ?? p.mise), " €") + champ("cote", "Ma cote", t.cote ?? p.cote ? nombre(t.cote ?? p.cote) : "", "")}${p.pris && (t.mise !== undefined || t.cote !== undefined) ? `<button data-remettre="${h(p.cle)}">Remettre</button>` : ""}</div>`;
 }
 function garder(cle, t) { tickets[cle] = { ...t, m: Date.now() }; localStorage.setItem(COFFRE, JSON.stringify(tickets)); envoyerBientot(); }
 function noter(cle, quoi, v, apres) {
@@ -331,7 +331,7 @@ async function synchroniser() {
   if (encore) envoyerBientot();
 }
 function envoyerBientot() { clearTimeout(attenteEnvoi); attenteEnvoi = setTimeout(synchroniser, 1200); }
-
+setInterval(synchroniser, 20000);
 document.addEventListener("visibilitychange", synchroniser);
 setTimeout(synchroniser, 1500); setTimeout(synchroniser, 5000);   // au démarrage, les données du téléphone arrivent un peu après
 
@@ -339,7 +339,7 @@ setTimeout(synchroniser, 1500); setTimeout(synchroniser, 5000);   // au démarra
 function ligne(s, p) {
   const e = SIGNES[suivre(s, p)], autre = s.alternative, f = faits(s), r = autre ? suivre(autre, p) : "";
   return `<div class="ligne"><span class="signe ${e[1]}" title="${e[2]}" aria-label="${e[2]}">${e[0]}</span>
-    <div class="qui">${h(s.nom)}${autre ? " (incertain)" : ""}<small>${[infoMatch(s), f].filter(Boolean).join(" · ")}</small>${autre ? `<small>Sinon ${h(autre.nom)}${faits(autre) ? " · " + faits(autre) : ""}${r === "ok" || r === "non" && e[1] !== "ok" ? ` <span class="signe ${r}" title="${SIGNES[r][2]}" aria-label="${SIGNES[r][2]}">${SIGNES[r][0]}</span>` : ""}</small>` : ""}</div>
+    <div class="qui"><button class="voir" data-fiche="${h(p.cle)}#${p.selections.indexOf(s)}">${h(s.nom)}${autre ? " (incertain)" : ""}</button><small>${[infoMatch(s), f, '<span class="invite">Stats ›</span>'].filter(Boolean).join(" · ")}</small>${autre ? `<small>Sinon ${h(autre.nom)}${faits(autre) ? " · " + faits(autre) : ""}${r === "ok" || r === "non" && e[1] !== "ok" ? ` <span class="signe ${r}" title="${SIGNES[r][2]}" aria-label="${SIGNES[r][2]}">${SIGNES[r][0]}</span>` : ""}</small>` : ""}</div>
     <div class="droite chiffre">${pourcent(s.proba)}<small>${combine(p) ? (s.cote ? "cote " + cote(s.cote) + (autre ? " (remplaçant)" : "") : "") : p.cote ? "cote " + cote(p.cote) : "sans cote"}</small></div></div>`;
 }
 function carte(type, liste) {
@@ -639,7 +639,8 @@ addEventListener("resize", () => { if (etat.page === "recap") courbe(pronos()); 
 let vues = JSON.stringify(window.DONNEES);
 window.recevoir = () => { if (document.activeElement?.dataset?.ticket) return; const n = JSON.stringify(window.DONNEES); if (n !== vues) { vues = n; const y = scrollY; afficher(); scrollTo(0, y); } };
 afficher();
-setInterval(() => { const s = document.createElement("script"); s.src = "donnees.js?" + Date.now(); s.onload = s.onerror = () => s.remove(); document.head.append(s); }, 5000);
+
 </script>
+<script src="../fiche.js"></script>
 </body>
 </html>

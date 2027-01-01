@@ -69,7 +69,7 @@ async function directFoot() {
     donnees.scores[jour] = { matchs: [...ancien, ...neufs] };
   }
 }
-const SIGLES = { LA: "LAK", NJ: "NJD", SJ: "SJS", TB: "TBL" }, resumes = new Map();
+const SIGLES = { LA: "LAK", NJ: "NJD", SJ: "SJS", TB: "TBL", UTAH: "UTA" }, resumes = new Map();
 async function directNhl() {
   for (const [jour, s] of Object.entries(donnees.scores)) {
     const enCours = s.matchs.filter(m => !["OFF", "FINAL"].includes(m.etat));

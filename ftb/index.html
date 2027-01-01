@@ -236,7 +236,7 @@ function perso(p, cle) {
 function ticket(p) {
   if (p.duBot) return "";
   const t = tickets[p.cle] || {}, champ = (quoi, nom, v, fin) => `<label>${nom} <input data-ticket="${h(p.cle)}" data-quoi="${quoi}" data-fini="${regle(p) ? 1 : ""}" data-bot="${p.bot[quoi] ?? ""}" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="–" value="${v}"${t[quoi] !== undefined ? ' class="change"' : ""}>${fin}</label>`;
-  return `<div class="ticket"><button class="pris" data-prendre="${h(p.cle)}" aria-pressed="${p.pris}">${p.pris ? "Pris" : "Je l'ai pris"}</button>${!p.pris ? "" : champ("mise", "Ma mise", rond(p.mise), " €") + champ("cote", "Ma cote", p.cote ? nombre(p.cote) : "", "")}${p.pris && (t.mise !== undefined || t.cote !== undefined) ? `<button data-remettre="${h(p.cle)}">Remettre</button>` : ""}</div>`;
+  return `<div class="ticket"><button class="pris" data-prendre="${h(p.cle)}" aria-pressed="${p.pris}">${p.pris ? "Pris" : "Je l'ai pris"}</button>${champ("mise", "Ma mise", rond(t.mise ?? p.mise), " €") + champ("cote", "Ma cote", t.cote ?? p.cote ? nombre(t.cote ?? p.cote) : "", "")}${p.pris && (t.mise !== undefined || t.cote !== undefined) ? `<button data-remettre="${h(p.cle)}">Remettre</button>` : ""}</div>`;
 }
 function garder(cle, t) { tickets[cle] = { ...t, m: Date.now() }; localStorage.setItem(COFFRE, JSON.stringify(tickets)); envoyerBientot(); }
 function noter(cle, quoi, v, apres) {
@@ -310,7 +310,7 @@ async function synchroniser() {
   if (encore) envoyerBientot();
 }
 function envoyerBientot() { clearTimeout(attenteEnvoi); attenteEnvoi = setTimeout(synchroniser, 1200); }
-
+setInterval(synchroniser, 20000);
 document.addEventListener("visibilitychange", synchroniser);
 setTimeout(synchroniser, 1500); setTimeout(synchroniser, 5000);   // au démarrage, les données du téléphone arrivent un peu après
 
@@ -318,7 +318,7 @@ setTimeout(synchroniser, 1500); setTimeout(synchroniser, 5000);   // au démarra
 function carte(p) {
   const e = SIGNES[suivre(p)], fini = regle(p);
   return `<section class="carte prono"><div class="haut"><h2>${h(p.nom)}</h2>${pastille(p)}</div>
-    <div class="ligne"><span class="signe ${e[1]}" title="${e[2]}" aria-label="${e[2]}">${e[0]}</span><div class="qui">${infoMatch(p)}<small>${h(p.championnat)}</small></div>
+    <div class="ligne"><span class="signe ${e[1]}" title="${e[2]}" aria-label="${e[2]}">${e[0]}</span><div class="qui"><button class="voir" data-fiche="${h(p.cle)}#">${infoMatch(p)}</button><small>${h(p.championnat)} · <span class="invite">Voir les stats ›</span></small></div>
       <div class="droite chiffre">${pourcent(p.proba)}<small>de chances</small></div></div>
     ${ticket(p)}<div class="pied chiffre">${fini ? `<span>${p.pris ? "Résultat" : "Résultat du bot"} <b class="${couleur(p.gain)}">${euros(p.gain)}</b></span>` : `<span>${p.pris ? "Je touche" : `Le bot mise ${rond(p.mise)} € et toucherait`} <b>${touche([p])}</b></span>`}<span>${h(p.source_cote)}</span></div></section>`;
 }
@@ -542,7 +542,8 @@ addEventListener("resize", () => { if (etat.page === "recap") courbe(pronos()); 
 let vues = JSON.stringify(window.DONNEES);
 window.recevoir = () => { if (document.activeElement?.dataset?.ticket) return; const n = JSON.stringify(window.DONNEES); if (n !== vues) { vues = n; const y = scrollY; afficher(); scrollTo(0, y); } };
 afficher();
-setInterval(() => { const s = document.createElement("script"); s.src = "donnees.js?" + Date.now(); s.onload = s.onerror = () => s.remove(); document.head.append(s); }, 5000);
+
 </script>
+<script src="../fiche.js"></script>
 </body>
 </html>
