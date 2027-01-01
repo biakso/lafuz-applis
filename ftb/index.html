@@ -115,6 +115,12 @@ main .choix, main select { background: var(--epais); }
   summary { grid-template-columns: 1fr auto 20px; gap: 10px; } summary .compte { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.ticket { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 6px; padding: 12px 20px 0; background: var(--creux); font-size: 14px; color: var(--encre-2); }
+.ticket + .pied { margin-top: 0; } .ticket:last-child, .ticket:has(+ .ligne) { padding-bottom: 12px; }
+.ticket label { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.ticket input { width: 78px; height: 40px; border: 0; border-radius: 12px; background: #0005; box-shadow: inset 0 0 0 1px #ffffff40; color: var(--encre); font: 650 16px/1 "Segoe UI", system-ui, sans-serif; text-align: center; font-variant-numeric: tabular-nums; }
+.ticket input:hover { box-shadow: inset 0 0 0 1px #ffffff80; } .ticket input.change { box-shadow: inset 0 0 0 2px var(--accent); }
+.ticket button { border: 0; background: none; min-height: 40px; padding: 0 4px; color: var(--encre-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .ticket button:hover { color: var(--encre); }
 </style>
 <link rel="stylesheet" href="../tel.css">
 </head>
@@ -165,7 +171,7 @@ let matchs = new Map();
 function pronos() {
   const D = window.DONNEES || {};
   matchs = new Map(Object.values(D.scores || {}).flatMap(s => s.matchs || []).map(m => [m.id, m]));
-  return (D.foot?.paris || []).filter(p => p.jour >= DEBUT).map(p => ({ ...p, pari: p.type, type: p.type.includes(".5") ? "buts" : "victoire" }));
+  return (D.foot?.paris || []).filter(p => p.jour >= DEBUT).map(p => ({ ...p, pari: p.type, type: p.type.includes(".5") ? "buts" : "victoire" })).map(p => perso(p, [p.jour, p.match, p.pari].join("|")));
 }
 const regle = p => p.statut === "gagne" || p.statut === "perdu";
 const parJour = l => { const m = new Map(); for (const p of l) (m.get(p.jour) || m.set(p.jour, []).get(p.jour)).push(p); return [...m].sort((a, b) => a[0] < b[0] ? 1 : -1); };
@@ -191,13 +197,67 @@ function infoMatch(p) {
 const pastille = p => p.statut === "gagne" ? '<span class="pastille gagne">✓ Gagné</span>' : p.statut === "perdu" ? '<span class="pastille perdu">✕ Perdu</span>'
   : p.statut === "annule" ? '<span class="pastille">Annulé</span>' : '<span class="pastille">En attente</span>';
 
+// --- Son ticket : la mise et la cote qu'il a vraiment jouées remplacent celles du bot (gardées sur cet appareil) ---
+const COFFRE = "tickets-ftb";
+let tickets = {};
+try { tickets = JSON.parse(localStorage.getItem(COFFRE) || "{}"); } catch {}
+const rond = v => nombre(v, Math.abs(v - Math.round(v)) < .005 ? 0 : 2);
+function perso(p, cle) {
+  const t = tickets[cle], q = { ...p, cle, bot: { mise: p.mise, cote: p.cote } };
+  if (!t) return q;
+  q.mise = t.mise ?? p.mise; q.cote = t.cote ?? p.cote;
+  if (t.cote) q.source_cote = "ta cote";
+  if (p.statut === "perdu") q.gain = q.cote ? -q.mise : null;
+  else if (p.statut === "gagne" && q.cote) {
+    // joueur absent : le bot a retiré sa cote du combiné, la sienne baisse d'autant (sauf s'il l'a tapée après le résultat)
+    const retire = p.cote && p.mise && p.gain !== null && p.joues < p.selections?.length, reste = retire ? (p.gain / p.mise + 1) / p.cote : 1;
+    q.gain = Math.round(q.mise * (q.cote * (t.cote && t.apres ? 1 : reste) - 1) * 100) / 100;
+  }
+  return q;
+}
+function ticket(p) {
+  const t = tickets[p.cle] || {}, champ = (quoi, nom, v, fin) => `<label>${nom} <input data-ticket="${h(p.cle)}" data-quoi="${quoi}" data-fini="${regle(p) ? 1 : ""}" data-bot="${p.bot[quoi] ?? ""}" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="–" value="${v}"${t[quoi] !== undefined ? ' class="change"' : ""}>${fin}</label>`;
+  return `<div class="ticket">${champ("mise", "Ma mise", rond(p.mise), " €")}${champ("cote", "Ma cote", p.cote ? nombre(p.cote) : "", "")}${tickets[p.cle] ? `<button data-remettre="${h(p.cle)}">Remettre</button>` : ""}</div>`;
+}
+function noter(cle, quoi, v, apres) {
+  const t = { ...tickets[cle] };
+  if (v === null) { delete t[quoi]; if (quoi === "cote") delete t.apres; } else { t[quoi] = v; if (quoi === "cote") t.apres = apres; }
+  if (t.mise === undefined && t.cote === undefined) delete tickets[cle]; else tickets[cle] = t;
+  localStorage.setItem(COFFRE, JSON.stringify(tickets));
+}
+let appui = false;
+addEventListener("pointerdown", () => appui = true, true);
+for (const e of ["pointerup", "pointercancel"]) addEventListener(e, () => appui = false, true);
+// après une saisie : recalculer tout, sans perdre la case où il est ni un clic en cours
+function recalculer() {
+  setTimeout(() => {
+    if (appui) return recalculer();
+    const a = document.activeElement, { ticket: cle, quoi } = a?.dataset || {}, tape = a?.value, y = scrollY;
+    afficher(); scrollTo(0, y);
+    const c = cle && [...document.querySelectorAll("[data-ticket]")].find(x => x.dataset.ticket === cle && x.dataset.quoi === quoi);
+    if (c) { c.value = tape; c.focus({ preventScroll: true }); c.select(); }
+  }, 80);
+}
+document.addEventListener("change", e => {
+  const { ticket: cle, quoi, bot, fini } = e.target.dataset || {};
+  if (!cle) return;
+  const brut = e.target.value.replace(/[\s€]/g, "").replace(",", "."), v = Math.round(Number(brut) * 100) / 100;
+  if (!brut || v === Math.round(Number(bot) * 100) / 100 && bot) noter(cle, quoi, null);
+  else if (Number.isFinite(v) && (quoi === "mise" ? v >= 0 && v <= 99999 : v > 1 && v <= 99999)) noter(cle, quoi, v, !!fini);
+  recalculer();   // saisie impossible : la valeur d'avant revient
+});
+document.addEventListener("focusin", e => { if (e.target.dataset?.ticket) e.target.select(); });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset?.ticket) e.target.blur(); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-remettre]"); if (b) { delete tickets[b.dataset.remettre]; localStorage.setItem(COFFRE, JSON.stringify(tickets)); recalculer(); } });
+navigator.storage?.persist?.().catch(() => {});
+
 // --- Cartes de pronos ---
 function carte(p) {
   const e = SIGNES[suivre(p)], fini = regle(p);
   return `<section class="carte prono"><div class="haut"><h2>${h(p.nom)}</h2>${pastille(p)}</div>
     <div class="ligne"><span class="signe ${e[1]}" title="${e[2]}" aria-label="${e[2]}">${e[0]}</span><div class="qui">${infoMatch(p)}<small>${h(p.championnat)}</small></div>
       <div class="droite chiffre">${pourcent(p.proba)}<small>de chances</small></div></div>
-    <div class="pied chiffre"><span>Cote <b>${cote(p.cote)}</b></span>${fini ? `<span>Résultat <b class="${couleur(p.gain)}">${euros(p.gain)}</b></span>` : `<span>Mise ${nombre(p.mise, 0)} €, je touche <b>${touche([p])}</b></span>`}<span>${h(p.source_cote)}</span></div></section>`;
+    ${ticket(p)}<div class="pied chiffre">${fini ? `<span>Résultat <b class="${couleur(p.gain)}">${euros(p.gain)}</b></span>` : `<span>${p.mise ? `Je touche <b>${touche([p])}</b>` : "Pas joué"}</span>`}<span>${h(p.source_cote)}</span></div></section>`;
 }
 const ordre = liste => Object.keys(TYPES[etat.ligue]).map(t => [t, liste.filter(p => p.type === t)]).filter(x => x[1].length);
 const cartes = liste => `<div class="grille">${[...liste].sort((a, b) => a.debut < b.debut ? -1 : 1).map(carte).join("")}</div>`;
@@ -213,7 +273,7 @@ function bilanJour(ligue, jour) {
   if (!liste.length) return `<section class="carte bilan">${entete}</div><p class="sous">Pas de prono ce jour-là.</p></section>`;
   const avec = liste.filter(p => p.cote && p.statut !== "annule"), finis = avec.filter(regle), gain = somme(finis, p => p.gain), sans = liste.filter(p => !p.cote).length;
   return `<section class="carte bilan">${entete}<span class="pastille">${liste.length} prono${liste.length > 1 ? "s" : ""}</span></div>
-    <div class="nom">Mise du jour</div><div class="somme">${nombre(misesDe(liste), 0)} €</div>${sans ? `<div class="nom">${sans} sans cote, non compté${sans > 1 ? "s" : ""}</div>` : ""}
+    <div class="nom">Mise du jour</div><div class="somme">${rond(misesDe(liste))} €</div>${sans ? `<div class="nom">${sans} sans cote, non compté${sans > 1 ? "s" : ""}</div>` : ""}
     <dl>${fait("Gagnés", liste.some(regle) ? gagnes(liste) : "–")}${fait("Résultat", finis.length ? euros(gain) : "–", couleur(gain))}${fait("Si tout passe, je touche", avec.length ? nombre(somme(avec, p => p.mise * p.cote), 0) + " €" : "–")}</dl></section>`;
 }
 function bilanPeriode(ligue) {
@@ -222,12 +282,12 @@ function bilanPeriode(ligue) {
   if (!liste.length) return `<section class="carte bilan">${entete}</div><p class="sous">Aucun prono terminé pour l'instant.</p></section>`;
   return `<section class="carte bilan">${entete}<span class="pastille">${gagnes(liste)} gagné${liste.filter(p => p.statut === "gagne").length > 1 ? "s" : ""}</span></div>
     <div class="nom">${gain < 0 ? "Pertes" : "Gains"}</div><div class="somme ${couleur(gain)}">${avec.length ? euros(gain) : "–"}</div>
-    <dl>${fait("Total misé", nombre(mise, 0) + " €")}${fait("Mise par jour", jours ? nombre(mise / jours, 0) + " €" : "–")}${fait("Rendement", mise ? (gain > 0 ? "+" : gain < 0 ? "−" : "") + nombre(Math.abs(gain / mise * 100), 0) + " %" : "–", couleur(gain))}</dl></section>`;
+    <dl>${fait("Total misé", rond(mise) + " €")}${fait("Mise par jour", jours ? nombre(mise / jours, 0) + " €" : "–")}${fait("Rendement", mise ? (gain > 0 ? "+" : gain < 0 ? "−" : "") + nombre(Math.abs(gain / mise * 100), 0) + " %" : "–", couleur(gain))}</dl></section>`;
 }
 
 // Bilan du jour selon le nombre de pronos en attente qui passent (du moins bon cas au meilleur).
 function gainsPossibles(liste) {
-  const attente = liste.filter(p => p.cote && p.statut === "en_attente").sort((a, b) => a.cote - b.cote), n = attente.length;
+  const attente = liste.filter(p => p.cote && p.mise && p.statut === "en_attente").sort((a, b) => a.cote - b.cote), n = attente.length;
   if (!n) return "";
   const deja = somme(liste.filter(regle), p => p.gain), mises = misesDe(attente), recu = l => somme(l, p => p.mise * p.cote);
   const ecart = (a, b, f) => Math.abs(a - b) < .005 ? f(a) : `${f(a)} à ${f(b)}`, argent = v => nombre(v) + " €";
@@ -262,7 +322,7 @@ function filtrePeriode(tous) {
 function pageRecap(tous) {
   const liste = filtrePeriode(tous).filter(regle), avec = liste.filter(p => p.cote);
   const choix = [["tout", "Tout"], ["7", "7 jours"], ["30", "30 jours"], ["mois", "Ce mois"]].map(([v, n]) => `<button data-periode="${v}" aria-pressed="${etat.periode === v}">${n}</button>`).join("");
-  const tete = `<div class="tete"><div><h1>Récap</h1><p class="sous">Depuis le ${jourDe(DEBUT).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}. 10 € par prono, 3 pronos par jour au maximum.</p></div><div class="choix" role="group" aria-label="Période">${choix}</div></div>`;
+  const tete = `<div class="tete"><div><h1>Récap</h1><p class="sous">Depuis le ${jourDe(DEBUT).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}. Calculé avec ta mise et ta cote quand tu les as changées.</p></div><div class="choix" role="group" aria-label="Période">${choix}</div></div>`;
   const haut = tete + (liste.length ? bilanPeriode("Tous les championnats") : "");
   if (!liste.length) return haut + '<div class="carte vide"><h2>On repart de zéro</h2>Les gains et la réussite s\'afficheront ici dès les premiers résultats.</div>';
   const soirees = parJour(avec).map(([j, l]) => [j, somme(l, p => p.gain)]).reverse();
@@ -300,7 +360,7 @@ function pageHistorique(tous) {
     }
     const n = l.filter(regle), avec = n.filter(p => p.cote), t = somme(avec, p => p.gain), cle = etat.ligue + jour;
     sortie += `<details class="carte" data-cle="${cle}"${etat.ouverts.has(cle) ? " open" : ""}><summary><span class="jour">${dateLongue(jour)}</span>
-      <span class="sous compte" style="margin:0">${n.length ? `${n.filter(p => p.statut === "gagne").length} sur ${n.length}` : "en attente"}${misesDe(l) ? `, ${nombre(misesDe(l), 0)} € misés` : ""}</span>
+      <span class="sous compte" style="margin:0">${n.length ? `${n.filter(p => p.statut === "gagne").length} sur ${n.length}` : "en attente"}${misesDe(l) ? `, ${rond(misesDe(l))} € misés` : ""}</span>
       <span class="euros chiffre ${couleur(t)}">${avec.length ? euros(t) : "–"}</span><span class="fleche" aria-hidden="true">›</span></summary>${cartes(l)}</details>`;
   }
   return sortie;
@@ -406,7 +466,7 @@ document.addEventListener("toggle", e => { const c = e.target.dataset?.cle; if (
 addEventListener("resize", () => { if (etat.page === "recap") courbe(pronos()); });
 
 let vues = JSON.stringify(window.DONNEES);
-window.recevoir = () => { const n = JSON.stringify(window.DONNEES); if (n !== vues) { vues = n; const y = scrollY; afficher(); scrollTo(0, y); } };
+window.recevoir = () => { if (document.activeElement?.dataset?.ticket) return; const n = JSON.stringify(window.DONNEES); if (n !== vues) { vues = n; const y = scrollY; afficher(); scrollTo(0, y); } };
 afficher();
 
 </script>
