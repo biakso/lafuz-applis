@@ -198,9 +198,34 @@ function pronos(ligue = etat.ligue) {
   const D = window.DONNEES || {};
   matchs = new Map(Object.values(D.scores || {}).flatMap(s => s.matchs || []).map(m => [m.id, m]));
   if (ligue === "nhl") return (D.nhl?.paris || []).filter(p => p.soiree >= DEBUT && !(p.categorie === "vainqueur" && p.soiree >= SANS_VAINQUEURS)).map(p => ({ ...p, jour: p.soiree, type: p.categorie, proba: p.selections.reduce((t, s) => t * s.proba, 1) })).map(p => perso(p, [p.jour, p.type, ...p.selections.map(s => s.joueur_id || s.equipe)].join("|")));
-  return (D.liiga?.paris || []).filter(p => p.jour >= DEBUT).map(p => ({ ...p, selections: [{ type: "liiga", match: p.match, nom: p.equipe, proba: p.proba, cote: p.cote, contre: p.adversaire }] })).map(p => perso(p, ["liiga", p.jour, p.type, p.equipe, p.adversaire].join("|")));
+  return (D.liiga?.paris || []).filter(p => p.jour >= DEBUT).map(trancherLiiga).map(p => ({ ...p, selections: [{ type: "liiga", match: p.match, nom: p.equipe, proba: p.proba, cote: p.cote, contre: p.adversaire }] })).map(p => perso(p, ["liiga", p.jour, p.type, p.equipe, p.adversaire].join("|")));
 }
-// Combiné fini : le bot a donné le résultat, ou tous ses matchs sont terminés (Liiga : pas de scores ici, on attend le bot).
+// Scores Liiga en direct, lus sur liiga.fi. Match fini : résultat donné tout de suite, même règle que le bot (à 60 minutes, prolongation = nul).
+const scoresLiiga = new Map();
+function trancherLiiga(p) {
+  const m = scoresLiiga.get(p.match);
+  if (p.statut !== "en_attente" || !m?.fini) return p;
+  const gagne = m.regulier && (p.signe === "1" ? m.sd > m.se : m.se > m.sd);
+  return { ...p, statut: gagne ? "gagne" : "perdu", gain: gagne ? Math.round(p.mise * (p.cote - 1) * 100) / 100 : -p.mise };
+}
+async function directLiiga() {
+  const auj = isoLocal(new Date()), ids = new Map((window.DONNEES?.liiga?.paris || []).filter(p => p.statut === "en_attente" && p.jour <= auj).map(p => [p.match, p.jour]));
+  const avant = JSON.stringify([...scoresLiiga]);
+  await Promise.all([...ids].map(async ([id, jour]) => {
+    const m = scoresLiiga.get(id);
+    if (document.hidden || m?.fini || m && new Date(m.debut) > Date.now()) return;
+    try {
+      const r = await fetch(`https://liiga.fi/api/v2/games/${+jour.slice(0, 4) + (+jour.slice(5, 7) >= 8)}/${id}`); if (!r.ok) return;
+      const g = (await r.json()).game, aTemps = g.gameTime >= 3600 && g.currentPeriod === 3 && g.homeTeam.goals !== g.awayTeam.goals;   // fini, même si liiga.fi tarde à l'officialiser
+      scoresLiiga.set(id, { debut: g.start, lance: g.started, fini: g.ended || aTemps, regulier: aTemps || g.finishedType === "ENDED_DURING_REGULAR_GAME_TIME", periode: g.currentPeriod, dom: g.homeTeam.teamName, ext: g.awayTeam.teamName, sd: g.homeTeam.goals, se: g.awayTeam.goals });
+    } catch (e) { console.warn(e); }   // nouvel essai au prochain passage
+  }));
+  if (JSON.stringify([...scoresLiiga]) !== avant && !document.activeElement?.dataset?.ticket) { const y = scrollY; afficher(); scrollTo(0, y); }
+}
+setInterval(directLiiga, 30000);
+document.addEventListener("visibilitychange", directLiiga);
+
+// Combiné fini : le résultat est connu, ou tous ses matchs sont terminés.
 const fini = p => p.statut !== "en_attente" || p.selections.every(s => FINI.includes(matchs.get(s.match)?.etat));
 const regle = p => p.statut === "gagne" || p.statut === "perdu";
 const parJour = l => { const m = new Map(); for (const p of l) (m.get(p.jour) || m.set(p.jour, []).get(p.jour)).push(p); return [...m].sort((a, b) => a[0] < b[0] ? 1 : -1); };
@@ -208,7 +233,7 @@ const combine = p => p.selections.length > 1;
 
 // État d'un choix : ok, non, direct ou att. Le bot reste seul juge du prono complet.
 function suivre(s, p) {
-  if (s.type === "liiga" || s.type === "vainqueur" && regle(p) && !combine(p)) return p.statut === "gagne" ? "ok" : p.statut === "perdu" ? "non" : "att";
+  if (s.type === "liiga" || s.type === "vainqueur" && regle(p) && !combine(p)) return p.statut === "gagne" ? "ok" : p.statut === "perdu" ? "non" : s.type === "liiga" && scoresLiiga.get(s.match)?.lance && p.statut === "en_attente" ? "direct" : "att";
   const m = matchs.get(s.match);
   if (!m || !FINI.includes(m.etat) && !DIRECT.includes(m.etat)) return "att";
   const fini = FINI.includes(m.etat);
@@ -222,7 +247,12 @@ function suivre(s, p) {
 const SIGNES = { ok: ["✓", "ok", "Réussi"], non: ["✕", "non", "Raté"], direct: ["●", "att", "En cours"], att: ["○", "att", "À venir"], absent: ["–", "att", "N'a pas joué"] };
 
 function infoMatch(s) {
-  if (s.type === "liiga") return "contre " + h(s.contre);
+  if (s.type === "liiga") {
+    const m = scoresLiiga.get(s.match);
+    if (!m) return "contre " + h(s.contre);
+    if (!m.lance) return `contre ${h(s.contre)}, ${heure(m.debut)}`;
+    return `${h(m.dom)} ${m.sd} – ${m.se} ${h(m.ext)}${m.fini ? m.regulier ? "" : " (après prolongation)" : m.periode > 3 ? ", prolongation" : m.periode ? `, ${m.periode}${m.periode === 1 ? "re" : "e"} période` : ""}`;
+  }
   const m = matchs.get(s.match);
   if (!m) return "";
   const nom = c => EQUIPES[c] || c;
@@ -653,7 +683,7 @@ addEventListener("resize", () => { if (etat.page === "recap") courbe(pronos()); 
 
 let vues = JSON.stringify(window.DONNEES);
 window.recevoir = () => { if (document.activeElement?.dataset?.ticket) return; const n = JSON.stringify(window.DONNEES); if (n !== vues) { vues = n; const y = scrollY; afficher(); scrollTo(0, y); } };
-afficher();
+afficher(); setTimeout(directLiiga, 1500);
 
 </script>
 <script src="../fiche.js"></script>
