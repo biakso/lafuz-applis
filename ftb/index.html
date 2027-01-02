@@ -119,7 +119,7 @@ main .choix, main select { background: var(--epais); }
 .ticket + .pied { margin-top: 0; } .ticket:last-child, .ticket:has(+ .ligne) { padding-bottom: 12px; }
 .ticket label { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .ticket input { width: 78px; height: 40px; border: 0; border-radius: 12px; background: #0005; box-shadow: inset 0 0 0 1px #ffffff40; color: var(--encre); font: 650 16px/1 "Segoe UI", system-ui, sans-serif; text-align: center; font-variant-numeric: tabular-nums; }
-.ticket input:hover { box-shadow: inset 0 0 0 1px #ffffff80; } .ticket input.change { box-shadow: inset 0 0 0 2px var(--accent); }
+.ticket input.large { width: 116px; } .ticket input:hover { box-shadow: inset 0 0 0 1px #ffffff80; } .ticket input.change { box-shadow: inset 0 0 0 2px var(--accent); }
 .ticket button { border: 0; background: none; min-height: 40px; padding: 0 4px; color: var(--encre-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .ticket button:hover { color: var(--encre); }
 .simu { padding-bottom: 20px; } .simu .tetiere { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .simu .tout { border: 0; border-radius: 99px; min-height: 40px; padding: 0 16px; background: #ffffff1c; box-shadow: var(--bord); cursor: pointer; white-space: nowrap; } .simu .tout:hover { background: var(--survol); }
@@ -245,8 +245,8 @@ function perso(p, cle) {
 }
 function ticket(p) {
   if (p.duBot) return "";
-  const t = tickets[p.cle] || {}, champ = (quoi, nom, v, fin) => `<label>${nom} <input data-ticket="${h(p.cle)}" data-quoi="${quoi}" data-fini="${regle(p) ? 1 : ""}" data-bot="${p.bot[quoi] ?? ""}" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="–" value="${v}"${t[quoi] !== undefined ? ' class="change"' : ""}>${fin}</label>`;
-  return `<div class="ticket"><button class="pris" data-prendre="${h(p.cle)}" aria-pressed="${p.pris}">${p.pris ? "Pris" : "Je l'ai pris"}</button>${champ("mise", "Ma mise", rond(t.mise ?? p.mise), " €") + champ("cote", "Ma cote", t.cote ?? p.cote ? nombre(t.cote ?? p.cote) : "", "")}${p.pris && (t.mise !== undefined || t.cote !== undefined) ? `<button data-remettre="${h(p.cle)}">Remettre</button>` : ""}</div>`;
+  const t = tickets[p.cle] || {}, champ = (quoi, nom, v, fin) => `<label>${nom} <input data-ticket="${h(p.cle)}" data-quoi="${quoi}" data-fini="${regle(p) ? 1 : ""}" data-bot="${p.bot[quoi] ?? ""}" inputmode="decimal" autocomplete="off" maxlength="16" placeholder="–" value="${v}" class="${t[quoi] !== undefined ? "change" : ""}${v.length > 7 ? " large" : ""}">${fin}</label>`;
+  return `<div class="ticket"><button class="pris" data-prendre="${h(p.cle)}" aria-pressed="${p.pris}">${p.pris ? "Pris" : "Je l'ai pris"}</button>${champ("mise", "Ma mise", rond(t.mise ?? p.mise), " €") + champ("cote", "Ma cote", t.cote ?? p.cote ? nombre(t.cote ?? p.cote, (t.cote ?? p.cote) < 1000 ? 2 : 0) : "", "")}${p.pris && (t.mise !== undefined || t.cote !== undefined) ? `<button data-remettre="${h(p.cle)}">Remettre</button>` : ""}</div>`;
 }
 function garder(cle, t) { tickets[cle] = { ...t, m: Date.now() }; localStorage.setItem(COFFRE, JSON.stringify(tickets)); envoyerBientot(); }
 function noter(cle, quoi, v, apres) {
@@ -275,9 +275,12 @@ function recalculer() {
 document.addEventListener("change", e => {
   const { ticket: cle, quoi, bot, fini } = e.target.dataset || {};
   if (!cle) return;
-  const brut = e.target.value.replace(/[\s€]/g, "").replace(",", "."), v = Math.round(Number(brut) * 100) / 100;
+  let brut = e.target.value.replace(/[\s€]/g, "");
+  if (quoi === "cote" && bot >= 1000) brut = brut.replace(/[.,](?=\d{3}(?!\d))/g, "");   // 492.000 = 492 000
+  brut = brut.replace(",", ".");
+  const v = Math.round(Number(brut) * 100) / 100;
   if (!brut || v === Math.round(Number(bot) * 100) / 100 && bot) noter(cle, quoi, null);
-  else if (Number.isFinite(v) && (quoi === "mise" ? v >= 0 && v <= 99999 : v > 1 && v <= 99999)) noter(cle, quoi, v, !!fini);
+  else if (Number.isFinite(v) && (quoi === "mise" ? v >= 0 && v <= 99999 : v > 1 && v <= 999999999)) noter(cle, quoi, v, !!fini);
   recalculer();   // saisie impossible : la valeur d'avant revient
 });
 document.addEventListener("focusin", e => { if (e.target.dataset?.ticket) e.target.select(); });
